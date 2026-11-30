@@ -5,7 +5,7 @@ import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { Flash } from '../Layout.jsx'
 import { LEVEL, autoYm, mockRows, needsCheck, shiftYm, statusOf } from './monthlyStatus.js'
-import { ROLES, ROLE_OF, STAGE_LABEL, STEPS, calcPay, loadFlow, saveFlow } from './payroll.js'
+import { ROLES, ROLE_OF, STAGE_LABEL, STEPS, calcSlips, loadFlow, saveFlow } from './payroll.js'
 
 const label = (ym) => `${Number(ym.slice(0, 4))}年${Number(ym.slice(5))}月`
 const yen = (n) => n.toLocaleString('ja-JP')
@@ -69,12 +69,13 @@ function Slip({ item, stage, canCheck, checked, onCheck, onClose, ym }) {
         <h3 className="k">勤怠</h3>
         {grid([['出勤日数', `${pay.days}日`], ['総労働', row[9]], ['普通残業', row[10]], ['深夜残業', row[11]], ['土曜出勤', row[12]], ['休日出勤', row[13]], ['有給', `${row[15]}日`], ['特別休暇', `${row[16]}日`]])}
         <h3 className="s">支給</h3>
-        {grid([['基本給', v(pay.days ? pay.base : 0)], ...pay.allowances.map(([k, n]) => [k, v(pay.days ? n : 0)]), ['時間外手当', v(pay.ot)], ['通勤手当（非課税）', v(pay.days ? pay.comm : 0)], ['立替経費', v(pay.exp)], ['課税支給額', v(pay.taxable)], ['総支給額', v(pay.gross)]])}
+        {grid([['基本給', v(pay.base)], ...pay.allowances.map(([k, n]) => [k, v(n)]), ['時間外手当', v(pay.ot)], ['インセンティブ', v(pay.incentive)], ['通勤手当（非課税）', v(pay.comm)], ['立替経費', v(pay.exp)], ['課税支給額', v(pay.taxable)], ['非課税支給額', v(pay.nontax)], ['総支給額', v(pay.gross)]])}
         <h3 className="c">控除</h3>
-        {grid([['健康保険', v(pay.hi)], ['厚生年金', v(pay.pe)], ['雇用保険', v(pay.ui)], ['支援金', v(pay.sp)], ['社会保険合計', v(pay.soc)], ['所得税', v(pay.it)], ['住民税', v(pay.rt)], ['控除合計', v(pay.ded)]])}
+        {grid([['健康保険', v(pay.hi)], ...(pay.ci ? [['介護保険', v(pay.ci)]] : []), ['厚生年金', v(pay.pe)], ['雇用保険', v(pay.ui)], ['支援金', v(pay.sp)], ['社会保険合計', v(pay.soc)], ['課税対象額', v(pay.taxBase)], ['所得税' + (pay.itEstimated ? '（概算）' : ''), v(pay.it)], ['住民税', v(pay.rt)], ['控除合計', v(pay.ded)]])}
       </div>
+      {done && pay.notes.length > 0 && <div className="warn" style={{ fontSize: 13 }}><ul style={{ margin: 0, paddingLeft: 18 }}>{pay.notes.map((n) => <li key={n}>{n}</li>)}</ul></div>}
       <div className="net"><span>差引支給額</span><span>{done ? `${yen(pay.net)}円` : '給与計算のあとに出ます'}</span></div>
-      <p className="muted" style={{ fontSize: 12 }}>保険料・税は仮の率で計算しています。本番では「PDFで見る」で報酬明細書が開きます。</p>
+      <p className="muted" style={{ fontSize: 12 }}>保険料の率と所得税の税額表は「設定」、標準報酬月額・住民税・扶養の数は「社員管理」で変えられます。</p>
     </aside>
   )
 }
@@ -108,13 +109,19 @@ export default function Monthly() {
     setTimeout(() => setMails((m) => m.filter((x) => x.id !== id)), 7000)
   }
 
-  const items = useMemo(() => {
+  const baseItems = useMemo(() => {
     if (!view) return []
-    const base = useMock ? mockRows(view.ym) : view.rows.map((row) => ({ row, status: statusOf(row) }))
-    return base.map((it) => ({ ...it, pay: calcPay(it.row) }))
+    return useMock ? mockRows(view.ym) : view.rows.map((row) => ({ row, status: statusOf(row) }))
   }, [view, useMock])
+  const [slips, setSlips] = useState(null)
+  useEffect(() => {
+    if (!view) return
+    setSlips(null)
+    calcSlips(view.ym, baseItems.map((it) => it.row)).then(setSlips).catch((e) => setFlash({ error: '給与計算ができません：' + e.message }))
+  }, [baseItems])
+  const items = slips ? baseItems.filter((it) => slips[it.row[1]]).map((it) => ({ ...it, pay: slips[it.row[1]] })) : []
 
-  if (!view) return <><Flash {...flash} /><p className="muted">読み込み中…</p></>
+  if (!view || !slips) return <><Flash {...flash} /><p className="muted">読み込み中…</p></>
 
   const s = flow.stage
   const ok = new Set(flow.ok)

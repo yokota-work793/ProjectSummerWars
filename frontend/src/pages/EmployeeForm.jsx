@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { Flash } from '../Layout.jsx'
 
-const NUMBER_FIELDS = ['base', 'commute', 'housing']
+const NUMBER_FIELDS = ['base', 'commute', 'housing', 'standardPay', 'residentTax', 'dependents']
 const emptyRow = () => ({ project: '', amount: 0, from: null, to: null })
 const emptyAllowance = () => ({ name: '', amount: 0 })
 
@@ -128,7 +128,14 @@ export default function EmployeeForm({ isNew = false }) {
           <label>基本給（円）<input inputMode="numeric" value={form.base ?? ''} onChange={set('base')} className={bad('base')} />{err('base')}</label>
           <label>1日の標準時間<input value={form.stdTime || ''} onChange={set('stdTime')} placeholder="8:00" className={bad('stdTime')} />{err('stdTime')}</label>
         </div>
-        <p className="muted">給与計算は社労士が行います。ここでは社労士に渡す条件を登録します。</p>
+
+        <h2 className="section">給与計算用</h2>
+        <div className="card pad grid">
+          <label>標準報酬月額（円）<input inputMode="numeric" value={form.standardPay ?? ''} onChange={set('standardPay')} className={bad('standardPay')} /><small>年金事務所の決定通知の額。0 なら毎月の支給額から仮に決めます</small>{err('standardPay')}</label>
+          <label>住民税（月額・円）<input inputMode="numeric" value={form.residentTax ?? ''} onChange={set('residentTax')} className={bad('residentTax')} /><small>市区町村の特別徴収の通知の額（6月に変わります）</small>{err('residentTax')}</label>
+          <label>扶養親族等の数<input inputMode="numeric" value={form.dependents ?? ''} onChange={set('dependents')} className={bad('dependents')} /><small>扶養控除等申告書の人数（所得税の税額表の列）</small>{err('dependents')}</label>
+          <label>生年月日<input type="date" min="1900-01-01" max="9999-12-31" value={form.birth || ''} onChange={set('birth')} className={bad('birth')} /><small>40〜64歳は介護保険がかかります</small>{err('birth')}</label>
+        </div>
 
         <h2 className="section">手当</h2>
         <div className="card pad grid">
