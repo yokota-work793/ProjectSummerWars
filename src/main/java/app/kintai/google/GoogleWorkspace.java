@@ -36,6 +36,12 @@ public interface GoogleWorkspace {
     /** 別のフォルダへ移す */
     void moveToFolder(String fileId, String folderId);
 
+    /**
+     * HTML を Google ドキュメント経由で PDF にして folderId に保存し、PDF の URL を返す（2026/11/30 指輪が追加。給与明細の保存用）。
+     * 同じ名前のファイルがあっても上書きせず、もう1つ作る。
+     */
+    String saveHtmlAsPdf(String name, String html, String folderId);
+
     /** 仮データで動いているか（画面に表示する） */
     default boolean isFake() { return false; }
 }

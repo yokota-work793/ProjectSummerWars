@@ -62,6 +62,7 @@ export default function Settings() {
         </div>
         <h2 className="section">給与計算の率（本人負担分・‰＝千分率。空なら既定値）</h2>
         <div className="card pad grid">
+          {field('PAY_PDF_FOLDER', '明細の保存先フォルダ（Google Drive の URL）', '給与計算の「明細を Drive に保存」で、報酬明細書の PDF をここに入れます。サービスアカウントを編集者で共有しておくこと')}
           {field('PAY_HEALTH_PERMIL', '健康保険（‰）', '既定 48.35（＝4.835%）。協会けんぽの都道府県の料率の半分')}
           {field('PAY_CARE_PERMIL', '介護保険（‰）', '既定 7.95。40〜64歳の人だけ')}
           {field('PAY_PENSION_PERMIL', '厚生年金（‰）', '既定 91.5（＝9.15%）')}

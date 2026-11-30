@@ -18,6 +18,7 @@ import java.util.*;
 public class GoogleRestWorkspace implements GoogleWorkspace {
     private static final String SHEETS = "https://sheets.googleapis.com/v4/spreadsheets/";
     private static final String DRIVE = "https://www.googleapis.com/drive/v3/files";
+    private static final String UPLOAD = "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id";
     private final GoogleCredentials credentials;
     private final RestClient http = RestClient.create();
 
@@ -125,5 +126,44 @@ public class GoogleRestWorkspace implements GoogleWorkspace {
         List<String> parents = res == null || res.get("parents") == null ? List.of() : (List<String>) res.get("parents");
         auth(http.patch().uri(DRIVE + "/{id}?supportsAllDrives=true&addParents={add}&removeParents={rm}", fileId, folderId, String.join(",", parents))
                 .contentType(MediaType.APPLICATION_JSON).body(Map.of())).retrieve().toBodilessEntity();
+    }
+
+    // ---- PDF の保存（2026/11/30 指輪が追加） ----
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public String saveHtmlAsPdf(String name, String html, String folderId) {
+        // 1) HTML を Google ドキュメントとして上げる（日本語のフォントは Google 側で付く）
+        Map<String, Object> docMeta = new HashMap<>(Map.of("name", name, "mimeType", "application/vnd.google-apps.document"));
+        if (folderId != null) docMeta.put("parents", List.of(folderId));
+        String docId = upload(docMeta, "text/html", html.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        try {
+            // 2) PDF に書き出す
+            byte[] pdf = auth(http.get().uri(DRIVE + "/{id}/export?mimeType=application/pdf", docId)).retrieve().body(byte[].class);
+            // 3) PDF を同じフォルダに保存する
+            Map<String, Object> pdfMeta = new HashMap<>(Map.of("name", name + ".pdf", "mimeType", "application/pdf"));
+            if (folderId != null) pdfMeta.put("parents", List.of(folderId));
+            return "https://drive.google.com/file/d/" + upload(pdfMeta, "application/pdf", pdf) + "/view";
+        } finally {
+            // 4) 途中のドキュメントは消す
+            auth(http.delete().uri(DRIVE + "/{id}?supportsAllDrives=true", docId)).retrieve().toBodilessEntity();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private String upload(Map<String, Object> meta, String contentType, byte[] content) {
+        String boundary = "kintai" + UUID.randomUUID().toString().replace("-", "");
+        var out = new java.io.ByteArrayOutputStream();
+        try {
+            out.write(("--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.write(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsBytes(meta));
+            out.write(("\r\n--" + boundary + "\r\nContent-Type: " + contentType + "\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.write(content);
+            out.write(("\r\n--" + boundary + "--").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (IOException e) { throw new UncheckedIOException(e); }
+        Map<String, Object> res = auth(http.post().uri(UPLOAD)
+                .contentType(MediaType.parseMediaType("multipart/related; boundary=" + boundary)).body(out.toByteArray()))
+                .retrieve().body(Map.class);
+        return String.valueOf(res.get("id"));
     }
 }

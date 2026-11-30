@@ -41,3 +41,8 @@ export async function calcSlips(ym, rows) {
   }
   return out
 }
+
+/** 明細を PDF にして Drive に保存する（管理だけ）。{saved:[{no,name,url}], errors, fake} */
+export function savePdfs(ym, rows) {
+  return api.post('/api/payroll/pdf', { ym, rows })
+}

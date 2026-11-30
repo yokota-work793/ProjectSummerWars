@@ -5,7 +5,7 @@ import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { Flash } from '../Layout.jsx'
 import { LEVEL, autoYm, mockRows, needsCheck, shiftYm, statusOf } from './monthlyStatus.js'
-import { ROLES, ROLE_OF, STAGE_LABEL, STEPS, calcSlips, loadFlow, saveFlow } from './payroll.js'
+import { ROLES, ROLE_OF, STAGE_LABEL, STEPS, calcSlips, loadFlow, saveFlow, savePdfs } from './payroll.js'
 
 const label = (ym) => `${Number(ym.slice(0, 4))}年${Number(ym.slice(5))}月`
 const yen = (n) => n.toLocaleString('ja-JP')
@@ -92,6 +92,7 @@ export default function Monthly() {
   const ym = params.get('ym') || autoYm()
   const [view, setView] = useState(null)
   const [flash, setFlash] = useState({})
+  const [savingPdf, setSavingPdf] = useState(false)
   const [useMock, setUseMock] = useState(false)   // 実際のデータで表示（仮データは確認用）
   const { user } = useOutletContext()
   const myRole = ROLE_OF[user.role] || 'admin'          // ログインした人の役割
@@ -180,7 +181,19 @@ export default function Monthly() {
         <a className="btn-sub" href={`/api/monthly/csv?ym=${ym}`}>振込一覧（CSV）</a>
         <span className="muted">振込の合計 <b>{yen(items.reduce((a, it) => a + it.pay.net, 0))}円</b></span></>
     : wait('承認しました。山本さん・経理の振込を待っています')
-  if (s === 4) action = wait(`✓ ${label(ym)}分 完了（振込済・明細を配布済み）`)
+  const [saving, setSaving] = [savingPdf, setSavingPdf]
+  const savePdf = myRole === 'admin' && !useMock && s >= 3 && (
+    <button className="btn-sub" disabled={saving} onClick={() => {
+      setSaving(true)
+      savePdfs(ym, items.map((it) => it.row))
+        .then((r) => setFlash(r.errors.length
+          ? { error: `${r.saved.length}人分を保存しました。保存できなかった人：` + r.errors.join('／') }
+          : { message: `${r.saved.length}人分の報酬明細書を Drive に保存しました` + (r.fake ? '（仮データのため実際には保存していません）' : '') }))
+        .catch((e) => setFlash({ error: e.message }))
+        .finally(() => setSaving(false))
+    }}>{saving ? '保存しています…' : '明細を Drive に保存'}</button>)
+  if (s === 3 && savePdf) action = <>{action}{savePdf}</>
+  if (s === 4) action = <>{wait(`✓ ${label(ym)}分 完了（振込済・明細を配布済み）`)}{savePdf}</>
 
   const openItem = items.find((it) => it.row[1] === open)
 
