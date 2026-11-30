@@ -122,3 +122,17 @@ a.btn, a.btn-outline, a.btn-sub { text-align: center; }
 .pf-mails { position: fixed; right: 20px; bottom: 20px; width: 340px; max-width: calc(100vw - 40px); display: flex; flex-direction: column; gap: 8px; z-index: 50; }
 .pf-mails div { background: #fff; border: 1px solid #E1E5EB; border-left: 4px solid #2463EB; border-radius: 8px; padding: 10px 14px; box-shadow: 0 6px 18px rgba(31, 42, 61, .15); font-size: 13px; }
 @media (max-width: 760px) { .slip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pf-st { font-size: 11px; } }
+
+/* 明細の印刷・PDF保存（ブラウザの印刷で「PDFに保存」）：右から開く明細だけを A4 縦に出す */
+.print-only { display: none; }
+.slip-title { justify-content: space-between; align-items: baseline; border-bottom: 2px solid #22A8E0; padding-bottom: 6px; margin-bottom: 8px; }
+.slip-title b { font-size: 20px; letter-spacing: .2em; }
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+  body * { visibility: hidden; }
+  .drawer, .drawer * { visibility: visible; }
+  .drawer { position: absolute; inset: 0 auto auto 0; width: 100%; box-shadow: none; padding: 0; overflow: visible; }
+  .no-print { display: none !important; }
+  .print-only { display: flex; }
+  .slip h3, .net { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
