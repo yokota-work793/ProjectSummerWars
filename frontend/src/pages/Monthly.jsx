@@ -1,15 +1,19 @@
-// 担当：指輪（画面）。月次集計（API：/api/monthly。列の定義は Java の MonthlyColumns＝山川さん）
-// 申請・取込状況はいまは仮データ（monthlyStatus.js）。実データへの差し替えは monthlyStatus.js だけ直せばよい
+// 担当：指輪（画面）。給与計算（API：/api/monthly。列の定義は Java の MonthlyColumns＝山川さん）
+// 申請・取込状況は monthlyStatus.js、給与計算の流れと仮計算は payroll.js（どちらも仮。実データへの差し替えはそのファイルだけ）
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { Flash } from '../Layout.jsx'
-import { FILTERS, LEVEL, autoYm, mockRows, needsCheck, shiftYm, statusOf } from './monthlyStatus.js'
+import { LEVEL, autoYm, mockRows, needsCheck, shiftYm, statusOf } from './monthlyStatus.js'
+import { ROLES, STAGE_LABEL, STEPS, calcPay, loadFlow, saveFlow } from './payroll.js'
 
-const Badge = ({ v }) => <span className={'tag ' + (LEVEL[v] || 'gray')}>{v}</span>
 const label = (ym) => `${Number(ym.slice(0, 4))}年${Number(ym.slice(5))}月`
+const yen = (n) => n.toLocaleString('ja-JP')
+const hm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+const OK_WORDS = ['反映済', '申請なし']
+const misses = (s) => [s.attendance, s.expense, s.leave].filter((v) => !OK_WORDS.includes(v) && v !== '未連携').length
 
-/** 年月をカレンダーで選ぶ（年は ‹ › で何年でも移動できる） */
+/** 年月をカレンダーで選ぶ */
 function MonthPicker({ value, onChange }) {
   const [open, setOpen] = useState(false)
   const [year, setYear] = useState(Number(value.slice(0, 4)))
@@ -47,121 +51,208 @@ function MonthPicker({ value, onChange }) {
   )
 }
 
+/** 明細（報酬明細書と同じ並び） */
+function Slip({ item, stage, canCheck, checked, onCheck, onClose, ym }) {
+  const { row, status, pay } = item
+  const done = stage >= 1
+  const v = (n) => (done ? yen(n) : '―')
+  const grid = (cells) => <div className="slip-grid">{cells.map(([k, val]) => <div key={k}><small>{k}</small>{val}</div>)}</div>
+  const tag = (name, val) => <span className={'tag ' + (LEVEL[val] || 'gray')}>{name} {val}</span>
+  return (
+    <aside className="drawer">
+      <div className="row between"><b style={{ fontSize: 18 }}>{row[2]}（{row[1]}）{label(ym)}分</b><button className="btn-sub" onClick={onClose}>閉じる</button></div>
+      {misses(status) > 0 && (
+        <label className="ck big-ck"><input type="checkbox" checked={checked} disabled={!canCheck} onChange={(e) => onCheck(e.target.checked)} /> 確認しました。このまま計算してOK</label>
+      )}
+      <div className="row" style={{ marginTop: 8 }}>{tag('勤怠シート', status.attendance)}{tag('交通費・経費', status.expense)}{tag('休暇申請', status.leave)}</div>
+      <div className="slip">
+        <h3 className="k">勤怠</h3>
+        {grid([['出勤日数', `${pay.days}日`], ['総労働', row[9]], ['普通残業', row[10]], ['深夜残業', row[11]], ['土曜出勤', row[12]], ['休日出勤', row[13]], ['有給', `${row[15]}日`], ['特別休暇', `${row[16]}日`]])}
+        <h3 className="s">支給</h3>
+        {grid([['基本給', v(pay.days ? pay.base : 0)], ...pay.allowances.map(([k, n]) => [k, v(pay.days ? n : 0)]), ['時間外手当', v(pay.ot)], ['通勤手当（非課税）', v(pay.days ? pay.comm : 0)], ['立替経費', v(pay.exp)], ['課税支給額', v(pay.taxable)], ['総支給額', v(pay.gross)]])}
+        <h3 className="c">控除</h3>
+        {grid([['健康保険', v(pay.hi)], ['厚生年金', v(pay.pe)], ['雇用保険', v(pay.ui)], ['支援金', v(pay.sp)], ['社会保険合計', v(pay.soc)], ['所得税', v(pay.it)], ['住民税', v(pay.rt)], ['控除合計', v(pay.ded)]])}
+      </div>
+      <div className="net"><span>差引支給額</span><span>{done ? `${yen(pay.net)}円` : '給与計算のあとに出ます'}</span></div>
+      <p className="muted" style={{ fontSize: 12 }}>保険料・税は仮の率で計算しています。本番では「PDFで見る」で報酬明細書が開きます。</p>
+    </aside>
+  )
+}
+
 export default function Monthly() {
   const [params, setParams] = useSearchParams()
+  const ym = params.get('ym') || autoYm()
   const [view, setView] = useState(null)
   const [flash, setFlash] = useState({})
-  const [busy, setBusy] = useState(false)
   const [useMock, setUseMock] = useState(true)
+  const [role, setRole] = useState('admin')
+  const [flow, setFlow] = useState(() => loadFlow(ym))
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
-  const ym = params.get('ym') || autoYm()
+  const [open, setOpen] = useState(null)
+  const [mails, setMails] = useState([])
+  const [backing, setBacking] = useState(false)
+  const [why, setWhy] = useState('')
 
-  const load = async (month) => {
-    try { setView(await api.get(`/api/monthly?ym=${month}`)) } catch (e) { setFlash({ error: e.message }) }
-  }
-  useEffect(() => { load(ym) }, [ym])  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setFlow(loadFlow(ym)); setOpen(null)
+    api.get(`/api/monthly?ym=${ym}`).then(setView).catch((e) => setFlash({ error: e.message }))
+  }, [ym])
   const go = (next) => { setFlash({}); setParams({ ym: next }) }
-
-  const run = async (path, confirmText) => {
-    if (confirmText && !confirm(confirmText)) return
-    setBusy(true); setFlash({})
-    try { const r = await api.post(`/api/monthly/${path}?ym=${ym}`); setFlash({ message: r.message, errors: r.errors }); await load(ym) }
-    catch (e) { setFlash({ error: e.message }) }
-    finally { setBusy(false) }
+  const update = (patch) => { const f = { ...flow, ...patch }; setFlow(f); saveFlow(ym, f) }
+  const mail = (to, text) => {
+    const id = Date.now() + Math.random()
+    setMails((m) => [{ id, to, text }, ...m])
+    setTimeout(() => setMails((m) => m.filter((x) => x.id !== id)), 7000)
   }
 
-  // 表に出す行（仮データ or 実データ）と、それぞれの申請・取込状況
   const items = useMemo(() => {
     if (!view) return []
-    if (useMock) return mockRows(view.ym)
-    return view.rows.map((row) => ({ row, status: statusOf(row) }))
+    const base = useMock ? mockRows(view.ym) : view.rows.map((row) => ({ row, status: statusOf(row) }))
+    return base.map((it) => ({ ...it, pay: calcPay(it.row) }))
   }, [view, useMock])
 
-  const shown = items.filter(({ row, status }) => {
-    const f = FILTERS.find((x) => x.key === filter)
-    if (f?.test && !f.test(status)) return false
-    const k = q.trim()
-    return !k || row[1].includes(k) || row[2].includes(k)
-  })
-
   if (!view) return <><Flash {...flash} /><p className="muted">読み込み中…</p></>
-  const hasRows = view.rows.length > 0
-  const total = items.length
-  const header = view.header
-  const rest = header.map((h, i) => i).filter((i) => i > 2) // 0=対象月 1=社員番号 2=氏名 は左に固定
+
+  const s = flow.stage
+  const ok = new Set(flow.ok)
+  const open1 = (it) => misses(it.status) > 0 && !ok.has(it.row[1])
+  const issues = items.filter(open1).length
+  const checked = items.filter((it) => misses(it.status) > 0 && ok.has(it.row[1])).length
+  const shown = items.filter((it) => {
+    if (filter === 'ng' && !needsCheck(it.status)) return false
+    const k = q.trim()
+    return !k || it.row[1].includes(k) || it.row[2].includes(k)
+  })
+  const calcd = s >= 1
+  const total = (k) => shown.reduce((a, it) => a + it.pay[k], 0)
+  const canCheck = role === 'admin' && s === 0
+  const setCheck = (no, on) => { const n = new Set(ok); on ? n.add(no) : n.delete(no); update({ ok: [...n] }) }
+  const step = [0, 1, 2, 3, 5][s]
+
+  const next = () => {
+    if (s === 0) update({ stage: 1, returned: '' })
+    if (s === 1) { update({ stage: 2 }); mail('社労士', `${label(ym)}分の給与明細を確認してください（画面へのリンク）`) }
+    if (s === 2) { update({ stage: 3 }); mail('山本さん・経理', `${label(ym)}分が承認されました。振込をお願いします（振込一覧へのリンク）`) }
+    if (s === 3) { update({ stage: 4 }); mail(`各社員（${items.length}人）`, `${label(ym)}分の明細が見られるようになりました（リンク）`) }
+  }
+  const sendBack = (e) => {
+    e.preventDefault()
+    const reason = why.trim() || '理由なし'
+    update({ stage: 1, returned: reason }); setBacking(false); setWhy('')
+    mail('山本さん', `差し戻されました：${reason}`)
+  }
+  const wait = (t) => <div className="pf-wait">{t}</div>
+
+  let action = null
+  if (s === 0) action = role === 'admin'
+    ? <><button className="btn pf-big" disabled={issues > 0} onClick={next}>給与計算する</button>
+        <span className="muted">{label(ym)}分の勤怠・交通費・休暇を取り込み中です。{issues
+          ? <><span className="tag bad">要確認 {issues}人</span> 内容を確認して「このまま計算OK」にチェックを付けると計算できます</>
+          : <><span className="tag ok">計算できます</span>{checked ? `（${checked}人は確認済みとして計算）` : ''}</>}</span></>
+    : wait('山本さんの給与計算を待っています')
+  if (s === 1) action = role === 'admin'
+    ? <><button className="btn pf-big" onClick={next}>社労士へ回す</button><button className="btn-sub" onClick={() => update({ stage: 0 })}>計算し直す</button>
+        <span className="muted">{flow.returned && <><span className="tag bad">差し戻し：{flow.returned}</span> </>}内容を確認してから回してください。社労士へ自動でメールが届きます</span></>
+    : wait('山本さんの確認を待っています（計算済・下書き）')
+  if (s === 2) action = role === 'sr'
+    ? <><button className="btn pf-big" onClick={next}>承認する</button><button className="btn-danger" onClick={() => setBacking(true)}>差し戻す</button>
+        <span className="muted">一覧で金額を見て、気になる人は行を押して明細を確認してください</span></>
+    : <>{wait('社労士の承認を待っています')}{role === 'admin' && <button className="btn-sub" onClick={() => update({ stage: 1 })}>回すのを取り消す</button>}</>
+  if (s === 3) action = role !== 'sr'
+    ? <><button className="btn pf-big" onClick={next}>振込済にする</button>
+        <a className="btn-sub" href={`/api/monthly/csv?ym=${ym}`}>振込一覧（CSV）</a>
+        <span className="muted">振込の合計 <b>{yen(items.reduce((a, it) => a + it.pay.net, 0))}円</b></span></>
+    : wait('承認しました。山本さん・経理の振込を待っています')
+  if (s === 4) action = wait(`✓ ${label(ym)}分 完了（振込済・明細を配布済み）`)
+
+  const openItem = items.find((it) => it.row[1] === open)
 
   return (
     <>
       <Flash {...flash} />
       <div className="row between mb">
-        <h1>月次集計</h1>
+        <h1>給与計算</h1>
         <MonthPicker value={ym} onChange={go} />
       </div>
-      <p className="muted" style={{ marginTop: -8 }}><strong>{label(view.ym)}</strong> の集計を表示中。開いたときは日付から自動で選びます（1〜15日は前月、16日以降は当月）</p>
 
-      {view.fake && <div className="warn">Google につながっていないため、仮データで動いています（どの勤怠シートも平日 9:30〜18:30 として読みます）。</div>}
-
-      <div className="card pad mb">
-        <div className="row">
-          <button className="btn" disabled={busy || view.fixed} onClick={() => run('collect')}>集計する</button>
-          <button className="btn-outline" disabled={busy || !hasRows} onClick={() => run('send', `${view.ym.replace('-', '年')}月の集計を社労士へメールで送ります。よろしいですか？`)}>社労士へ送信する</button>
-          {hasRows && <a className="btn-outline" href={`/api/monthly/csv?ym=${view.ym}`}>CSVをダウンロード</a>}
-          {hasRows && !view.fixed && <button className="btn-danger" disabled={busy} onClick={() => run('fix', '確定すると、この月は集計し直せなくなります。よろしいですか？')}>確定する</button>}
-          {!hasRows && <span className="muted">まず「集計する」を押してください（送信は集計のあとにできます）</span>}
-        </div>
+      <div className="pf-demo row">
+        <b>仮の操作</b>
+        <span>ログインしている人：</span>
+        <select value={role} onChange={(e) => setRole(e.target.value)} style={{ width: 'auto' }}>
+          {ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+        </select>
+        <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={useMock} onChange={(e) => setUseMock(e.target.checked)} style={{ width: 'auto' }} /> 仮データで表示</label>
+        <button className="link" onClick={() => update({ stage: 0, ok: [], returned: '' })}>この月を最初からやり直す</button>
+        <span className="muted">役割・計算・メールはまだ仮です（本番はログインした人の役割で切り替わります）</span>
       </div>
 
-      <div className="row between" style={{ marginBottom: 10 }}>
-        <h2 className="section" style={{ margin: 0 }}>申請・取込状況</h2>
-        <label className="row" style={{ gap: 6, fontSize: 13 }}>
-          <input type="checkbox" checked={useMock} onChange={(e) => { setUseMock(e.target.checked); setFilter('all') }} style={{ width: 'auto' }} />
-          仮データ（モック）で表示
-        </label>
-      </div>
-      {useMock && <div className="info">いまは<strong>仮データ（モック）</strong>を表示しています。Google のフォーム・シートとの連携ができたら、実データに切り替わります。</div>}
+      {view.fake && <div className="warn">Google につながっていないため、仮データで動いています。</div>}
+
+      <section className="card pf-steps">
+        {STEPS.map((t, i) => (
+          <div key={t} className={'pf-st' + (i < step ? ' done' : i === step ? ' now' : '')}><i>{i < step ? '✓' : i + 1}</i>{t}</div>
+        ))}
+      </section>
+      <section className="card pad mb row" style={{ marginTop: 12 }} title={STAGE_LABEL[s]}>{action}</section>
 
       <div className="row mb">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="氏名・社員番号で検索" style={{ maxWidth: 280 }} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="氏名・社員番号で検索" style={{ maxWidth: 260 }} />
         <select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ width: 'auto' }}>
-          {FILTERS.map((f) => {
-            const n = f.test ? items.filter(({ status }) => f.test(status)).length : total
-            return <option key={f.key} value={f.key}>{f.label}（{n}人）</option>
-          })}
+          <option value="all">すべて表示（{items.length}人）</option>
+          <option value="ng">取込に漏れあり（{items.filter((it) => needsCheck(it.status)).length}人・確認済みも含む）</option>
         </select>
-        <span className="muted">{shown.length} / {total} 人を表示</span>
+        <span className="muted">{shown.length} / {items.length} 人を表示</span>
       </div>
 
       <div className="card table-wrap">
         <table className="table monthly">
           <thead>
             <tr>
-              <th className="stick s1">{header[1]}</th><th className="stick s2">{header[2]}</th>
-              <th>勤怠シート</th><th>交通費・経費</th><th>休暇申請</th><th>申請漏れ・要確認</th>
-              {rest.map((i) => <th key={i}>{header[i]}</th>)}
+              <th className="stick s1">社員番号</th><th className="stick s2">氏名</th><th>取込</th><th>このまま計算OK</th>
+              <th className="n">出勤日数</th><th className="n">総労働</th><th className="n">残業</th>
+              <th className="n">総支給額</th><th className="n">控除合計</th><th className="n">差引支給額</th><th>明細</th>
             </tr>
           </thead>
           <tbody>
-            {shown.map(({ row, status }) => {
-              const ng = needsCheck(status)
+            {shown.map((it) => {
+              const { row, status, pay } = it
+              const n = misses(status), ck = ok.has(row[1])
               return (
-                <tr key={row[1]} className={ng ? 'row-issue' : ''}>
+                <tr key={row[1]} className={'click' + (n && !ck ? ' row-issue' : '')} onClick={(e) => { if (!e.target.closest('.ck')) setOpen(row[1]) }}>
                   <td className="stick s1">{row[1]}</td><td className="stick s2 strong">{row[2]}</td>
-                  <td><Badge v={status.attendance} /></td><td><Badge v={status.expense} /></td><td><Badge v={status.leave} /></td>
-                  <td>{status.attendance === '未連携' ? <Badge v="未連携" /> : ng ? <span className="tag bad">要確認</span> : <span className="tag ok">問題なし</span>}</td>
-                  {rest.map((i) => <td key={i}>{row[i]}</td>)}
+                  <td>{status.attendance === '未連携' ? <span className="tag gray">未連携</span> : !n ? <span className="tag ok">OK</span> : ck ? <span className="tag gray">確認済み</span> : <span className="tag bad">漏れ {n}</span>}</td>
+                  <td>{n > 0 && <label className="ck"><input type="checkbox" checked={ck} disabled={!canCheck} onChange={(e) => setCheck(row[1], e.target.checked)} /> OK</label>}</td>
+                  <td className="n">{pay.days}日</td><td className="n">{row[9]}</td><td className="n">{hm(pay.over + pay.night)}</td>
+                  <td className="n">{calcd ? yen(pay.gross) : '―'}</td><td className="n">{calcd ? yen(pay.ded) : '―'}</td>
+                  <td className="n strong">{calcd ? yen(pay.net) : '―'}</td>
+                  <td><button className="link">見る</button></td>
                 </tr>
               )
             })}
-            {shown.length === 0 && (
-              <tr><td colSpan={rest.length + 6} className="muted">
-                {total === 0 ? 'まだ集計していません。「集計する」を押してください。' : '条件に合う社員はいません。'}
-              </td></tr>
-            )}
+            {shown.length === 0 && <tr><td colSpan={11} className="muted">{items.length ? '条件に合う社員はいません。' : 'この月のデータはまだありません。'}</td></tr>}
           </tbody>
+          {calcd && shown.length > 0 && (
+            <tfoot><tr><td colSpan={7} className="strong">合計（{shown.length}人）＝ 振込の総額</td>
+              <td className="n strong">{yen(total('gross'))}</td><td className="n strong">{yen(total('ded'))}</td><td className="n strong">{yen(total('net'))}</td><td /></tr></tfoot>
+          )}
         </table>
       </div>
-      <p className="muted">交通費・経費は、フォームの回答シートで「承認」にした分だけ入ります（「設定」で回答シートを登録）。</p>
+      <p className="muted">行を押すと明細（報酬明細書と同じ並び）が右から開きます。全項目は「振込一覧（CSV）」にも入っています。</p>
+
+      {openItem && <Slip item={openItem} stage={s} ym={ym} canCheck={canCheck} checked={ok.has(open)} onCheck={(on) => setCheck(open, on)} onClose={() => setOpen(null)} />}
+
+      {backing && (
+        <div className="pf-modal" onClick={(e) => { if (e.target === e.currentTarget) setBacking(false) }}>
+          <form className="card pad" onSubmit={sendBack}>
+            <b>差し戻しの理由</b>
+            <textarea rows={3} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="例：鈴木さんの交通費の申請が漏れています" style={{ width: '100%', margin: '10px 0', font: 'inherit', fontSize: 16, padding: 8 }} />
+            <div className="row"><button className="btn-danger">差し戻す</button><button type="button" className="btn-sub" onClick={() => setBacking(false)}>やめる</button></div>
+          </form>
+        </div>
+      )}
+
+      <div className="pf-mails">{mails.map((m) => <div key={m.id}><b>✉ 自動メール → {m.to}</b><br />{m.text}</div>)}</div>
     </>
   )
 }

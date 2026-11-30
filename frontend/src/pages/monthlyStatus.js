@@ -6,7 +6,7 @@
 export const LEVEL = {
   反映済: 'ok', 申請なし: 'ok',
   未反映: 'warn', 承認待ち: 'warn', 未確認: 'warn',
-  未提出: 'bad', 未申請: 'bad',
+  記入漏れ: 'bad', 未申請: 'bad',
   未連携: 'gray',
 }
 export const needsCheck = (s) => ['warn', 'bad'].includes(LEVEL[s.attendance]) || ['warn', 'bad'].includes(LEVEL[s.expense]) || ['warn', 'bad'].includes(LEVEL[s.leave])
@@ -41,7 +41,7 @@ export function mockRows(ym) {
   // 月ごとに状態と数字が変わるようにする（同じ月なら毎回同じ）
   const patterns = [
     { attendance: '反映済', expense: '反映済', leave: '申請なし' },
-    { attendance: '未提出', expense: '反映済', leave: '反映済' },
+    { attendance: '記入漏れ', expense: '反映済', leave: '反映済' },
     { attendance: '未反映', expense: '未申請', leave: '申請なし' },
     { attendance: '反映済', expense: '承認待ち', leave: '反映済' },
     { attendance: '反映済', expense: '反映済', leave: '未確認' },
@@ -53,7 +53,7 @@ export function mockRows(ym) {
   const hm = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`
   return people.map(([no, name, dept, comm, house, fixed, fixedName], i) => {
     const status = patterns[(seed + i * 3) % patterns.length]
-    const days = status.attendance === '未提出' ? 0 : 17 + ((seed + i) % 5)
+    const days = status.attendance === '記入漏れ' ? 15 : 17 + ((seed + i) % 5)
     const over = days ? ((seed * 7 + i * 13) % 20) * 30 : 0
     const trans = status.expense === '反映済' ? ((seed + i) % 4) * 800 : 0
     return { row: base(no, name, dept, days, hm(days * 480 + over), hm(over), comm, house, fixed, fixedName, trans, 0), status }
