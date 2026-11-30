@@ -60,11 +60,18 @@ function Slip({ item, stage, canCheck, checked, onCheck, onClose, ym }) {
   const tag = (name, val) => <span className={'tag ' + (LEVEL[val] || 'gray')}>{name} {val}</span>
   return (
     <aside className="drawer">
-      <div className="row between"><b style={{ fontSize: 18 }}>{row[2]}（{row[1]}）{label(ym)}分</b><button className="btn-sub" onClick={onClose}>閉じる</button></div>
+      <div className="row between no-print">
+        <b style={{ fontSize: 18 }}>{row[2]}（{row[1]}）{label(ym)}分</b>
+        <span className="row" style={{ gap: 8 }}>
+          {done && <button className="btn-sub" onClick={() => window.print()} title="印刷の画面で「PDFに保存」を選ぶと PDF になります">PDFで保存・印刷</button>}
+          <button className="btn-sub" onClick={onClose}>閉じる</button>
+        </span>
+      </div>
+      <div className="print-only slip-title"><b>報酬明細書</b><span>{label(ym)}分</span><span>{row[2]}（{row[1]}）様</span></div>
       {misses(status) > 0 && (
-        <label className="ck big-ck"><input type="checkbox" checked={checked} disabled={!canCheck} onChange={(e) => onCheck(e.target.checked)} /> 確認しました。このまま計算してOK</label>
+        <label className="ck big-ck no-print"><input type="checkbox" checked={checked} disabled={!canCheck} onChange={(e) => onCheck(e.target.checked)} /> 確認しました。このまま計算してOK</label>
       )}
-      <div className="row" style={{ marginTop: 8 }}>{tag('勤怠シート', status.attendance)}{tag('交通費・経費', status.expense)}{tag('休暇申請', status.leave)}</div>
+      <div className="row no-print" style={{ marginTop: 8 }}>{tag('勤怠シート', status.attendance)}{tag('交通費・経費', status.expense)}{tag('休暇申請', status.leave)}</div>
       <div className="slip">
         <h3 className="k">勤怠</h3>
         {grid([['出勤日数', `${pay.days}日`], ['総労働', row[9]], ['普通残業', row[10]], ['深夜残業', row[11]], ['土曜出勤', row[12]], ['休日出勤', row[13]], ['有給', `${row[15]}日`], ['特別休暇', `${row[16]}日`]])}
@@ -73,9 +80,9 @@ function Slip({ item, stage, canCheck, checked, onCheck, onClose, ym }) {
         <h3 className="c">控除</h3>
         {grid([['健康保険', v(pay.hi)], ...(pay.ci ? [['介護保険', v(pay.ci)]] : []), ['厚生年金', v(pay.pe)], ['雇用保険', v(pay.ui)], ['支援金', v(pay.sp)], ['社会保険合計', v(pay.soc)], ['課税対象額', v(pay.taxBase)], ['所得税' + (pay.itEstimated ? '（概算）' : ''), v(pay.it)], ['住民税', v(pay.rt)], ['控除合計', v(pay.ded)]])}
       </div>
-      {done && pay.notes.length > 0 && <div className="warn" style={{ fontSize: 13 }}><ul style={{ margin: 0, paddingLeft: 18 }}>{pay.notes.map((n) => <li key={n}>{n}</li>)}</ul></div>}
+      {done && pay.notes.length > 0 && <div className="warn no-print" style={{ fontSize: 13 }}><ul style={{ margin: 0, paddingLeft: 18 }}>{pay.notes.map((n) => <li key={n}>{n}</li>)}</ul></div>}
       <div className="net"><span>差引支給額</span><span>{done ? `${yen(pay.net)}円` : '給与計算のあとに出ます'}</span></div>
-      <p className="muted" style={{ fontSize: 12 }}>保険料の率と所得税の税額表は「設定」、標準報酬月額・住民税・扶養の数は「社員管理」で変えられます。</p>
+      <p className="muted no-print" style={{ fontSize: 12 }}>保険料の率と所得税の税額表は「設定」、標準報酬月額・住民税・扶養の数は「社員管理」で変えられます。</p>
     </aside>
   )
 }
