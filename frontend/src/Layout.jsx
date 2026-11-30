@@ -15,7 +15,7 @@ export default function Layout({ user, onLogout }) {
       <nav className="side">
         <div className="side-title">勤怠・給与集計</div>
         <NavLink to="/employees" className={cls}>社員管理</NavLink>
-        <NavLink to="/monthly" className={cls}>月次集計</NavLink>
+        <NavLink to="/monthly" className={cls}>給与計算</NavLink>
         <NavLink to="/settings" className={cls}>設定</NavLink>
         <div className="side-logout">
           <div className="side-user">{user}</div>

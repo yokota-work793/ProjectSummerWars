@@ -96,3 +96,29 @@ a.btn, a.btn-outline, a.btn-sub { text-align: center; }
 .mp-m.now { border-color: #2463EB; }
 .mp-m.on { background: #2463EB; border-color: #2463EB; color: #fff; }
 .mp-now { margin-top: 10px; font-size: 12px; }
+/* 給与計算の流れ */
+.pf-demo { background: #FFF7E0; border: 1px solid #E8CF8A; border-radius: 8px; padding: 8px 14px; margin-bottom: 14px; font-size: 13px; }
+.pf-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 16px 18px; gap: 6px; }
+.pf-st { text-align: center; font-size: 13px; color: #6B7280; position: relative; }
+.pf-st i { display: block; width: 30px; height: 30px; line-height: 30px; margin: 0 auto 6px; border-radius: 50%; background: #ECEEF2; font-style: normal; font-weight: 700; }
+.pf-st.done i { background: #2E8B57; color: #fff; } .pf-st.now i { background: #2463EB; color: #fff; box-shadow: 0 0 0 5px #DCE7FD; } .pf-st.now { color: #1F2430; font-weight: 700; }
+.pf-st:not(:last-child)::after { content: ""; position: absolute; top: 15px; left: calc(50% + 20px); right: calc(-50% + 20px); height: 2px; background: #E1E5EB; }
+.pf-st.done:not(:last-child)::after { background: #2E8B57; }
+.pf-big { font-size: 16px; padding: 12px 26px; } .pf-big:disabled { opacity: .45; cursor: not-allowed; }
+.pf-wait { background: #EAF1FB; color: #1D3F73; border-radius: 6px; padding: 12px 16px; font-weight: 500; }
+.ck { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; cursor: pointer; } .ck input { width: 18px; height: 18px; }
+.big-ck { margin-top: 10px; background: #FFF8EC; border: 1px solid #E8CF8A; border-radius: 6px; padding: 8px 12px; font-size: 14px; }
+.table.monthly .n { text-align: right; font-variant-numeric: tabular-nums; }
+.table.monthly tr.click { cursor: pointer; } .table.monthly tr.click:hover td { background: #F5F8FE; }
+.table.monthly tfoot td { background: #F7F8FA; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: #fff; box-shadow: -8px 0 24px rgba(31, 42, 61, .18); padding: 22px; overflow: auto; z-index: 30; }
+.slip { border: 2px solid #22A8E0; border-radius: 4px; margin-top: 12px; }
+.slip h3 { margin: 0; padding: 6px 10px; font-size: 14px; color: #fff; } .slip .k { background: #2A9FD6; } .slip .s { background: #1BA89A; } .slip .c { background: #5BAF5B; }
+.slip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: 13px; }
+.slip-grid div { padding: 6px 10px; border-bottom: 1px solid #E6EEF3; border-right: 1px solid #E6EEF3; } .slip-grid small { display: block; color: #6B7280; font-size: 12px; }
+.net { display: flex; justify-content: space-between; background: #EEF2F7; padding: 12px 14px; margin-top: 12px; border-radius: 6px; font-size: 18px; font-weight: 700; }
+.pf-modal { position: fixed; inset: 0; background: rgba(31, 42, 61, .35); display: grid; place-items: center; z-index: 40; padding: 16px; }
+.pf-modal form { width: 420px; max-width: 100%; }
+.pf-mails { position: fixed; right: 20px; bottom: 20px; width: 340px; max-width: calc(100vw - 40px); display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+.pf-mails div { background: #fff; border: 1px solid #E1E5EB; border-left: 4px solid #2463EB; border-radius: 8px; padding: 10px 14px; box-shadow: 0 6px 18px rgba(31, 42, 61, .15); font-size: 13px; }
+@media (max-width: 760px) { .slip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pf-st { font-size: 11px; } }
