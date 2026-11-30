@@ -51,11 +51,11 @@ AI（Claude など）に作業を頼むときは、下をそのまま貼り、�
   - src/main/java/app/kintai/monthly/
   - src/main/java/app/kintai/expense/
   - src/main/java/app/kintai/config/SecurityConfig.java
-  - src/main/resources/db/migration/（新しい V4__ 以降のファイルを足すだけ）
+  - src/main/resources/db/migration/（新しい V6__ 以降のファイルを足すだけ）
   - src/test/java/app/kintai/monthly/
   - src/test/java/app/kintai/expense/
 - 担当範囲の外のファイルは絶対に変更しないでください。範囲外の変更が必要なときは、コードを書き換えずに「どの担当者の、どのファイルを、なぜ、どう変えてほしいか」を提案として文章で出してください。
-- 既にある db/migration の SQL（V1〜V3）は変更しないでください。
+- 既にある db/migration の SQL（V1〜V5）は変更しないでください。
 - 鍵ファイル・パスワード・URL をコードに直接書かないでください（URL やメールは画面「設定」に保存する作りです）。
 - 変更したら、対応するテストを足すか直し、`gradle test` が通る形にしてください。
 - 作業の前に、担当フォルダの README.md を読んでください。
