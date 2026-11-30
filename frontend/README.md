@@ -8,10 +8,12 @@
 | src/App.jsx | URL ごとにどの画面を出すか・ログインの確認 |
 | src/Layout.jsx | 左メニュー・お知らせ表示（Flash） |
 | src/api.js | Java の API を呼ぶ窓口（ログインの Cookie・安全対策の値もここで扱う） |
-| src/pages/Login.jsx | ログイン（POST /api/login） |
+| src/pages/Login.jsx | ログイン（POST /api/login。ユーザー名はメールアドレス） |
 | src/pages/EmployeeList.jsx | 社員一覧（GET /api/employees） |
 | src/pages/EmployeeForm.jsx | 社員の登録・詳細（/api/employees） |
-| src/pages/Monthly.jsx | 月次集計（/api/monthly） |
+| src/pages/Monthly.jsx | 給与計算（/api/monthly。役割はログインした人で決まる） |
+| src/pages/Users.jsx | ログインする人の登録（/api/users。管理だけ） |
+| src/pages/Password.jsx | 自分のパスワード変更（PUT /api/me/password） |
 | src/pages/Settings.jsx | 設定（/api/settings） |
 | src/app.css | 見た目（全画面共通） |
 | vite.config.js | 開発サーバー（5123）。/api は Java（5124）へ送る |
