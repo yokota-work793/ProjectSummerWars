@@ -1,11 +1,11 @@
 // 担当：指輪（画面）。給与計算（API：/api/monthly。列の定義は Java の MonthlyColumns＝山川さん）
-// 申請・取込状況は monthlyStatus.js、給与計算の流れと仮計算は payroll.js（どちらも仮。実データへの差し替えはそのファイルだけ）
+// 申請・取込状況は monthlyStatus.js、給与計算の流れは payroll.js。仮データ・役割の切り替えは 2026/11/30 に削除（役割はログインした人で決まる）
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { Flash } from '../Layout.jsx'
-import { LEVEL, autoYm, mockRows, needsCheck, shiftYm, statusOf } from './monthlyStatus.js'
-import { ROLES, ROLE_OF, STAGE_LABEL, STEPS, calcSlips, loadFlow, saveFlow, savePdfs } from './payroll.js'
+import { LEVEL, autoYm, needsCheck, shiftYm, statusOf } from './monthlyStatus.js'
+import { ROLE_OF, STAGE_LABEL, STEPS, calcSlips, loadFlow, saveFlow, savePdfs } from './payroll.js'
 
 const label = (ym) => `${Number(ym.slice(0, 4))}年${Number(ym.slice(5))}月`
 const yen = (n) => n.toLocaleString('ja-JP')
@@ -93,10 +93,9 @@ export default function Monthly() {
   const [view, setView] = useState(null)
   const [flash, setFlash] = useState({})
   const [savingPdf, setSavingPdf] = useState(false)
-  const [useMock, setUseMock] = useState(false)   // 実際のデータで表示（仮データは確認用）
   const { user } = useOutletContext()
   const myRole = ROLE_OF[user.role] || 'admin'          // ログインした人の役割
-  const [role, setRole] = useState(myRole)              // 管理の人だけ「確認用」に切り替えられる
+  const role = myRole                                    // 役割はログインした人で決まる
   const [flow, setFlow] = useState(() => loadFlow(ym))
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
@@ -138,8 +137,8 @@ export default function Monthly() {
 
   const baseItems = useMemo(() => {
     if (!view) return []
-    return useMock ? mockRows(view.ym) : view.rows.map((row) => ({ row, status: statusOf(row) }))
-  }, [view, useMock])
+    return view.rows.map((row) => ({ row, status: statusOf(row) }))
+  }, [view])
   const [slips, setSlips] = useState(null)
   useEffect(() => {
     if (!view) return
@@ -202,7 +201,7 @@ export default function Monthly() {
         <span className="muted">振込の合計 <b>{yen(items.reduce((a, it) => a + it.pay.net, 0))}円</b></span></>
     : wait('承認しました。山本さん・経理の振込を待っています')
   const [saving, setSaving] = [savingPdf, setSavingPdf]
-  const savePdf = myRole === 'admin' && !useMock && s >= 3 && (
+  const savePdf = myRole === 'admin' && s >= 3 && (
     <button className="btn-sub" disabled={saving} onClick={() => {
       setSaving(true)
       savePdfs(ym, items.map((it) => it.row))
@@ -225,18 +224,6 @@ export default function Monthly() {
         <MonthPicker value={ym} onChange={go} />
       </div>
 
-      <div className="pf-demo row">
-        <b>仮の操作</b>
-        <span>表示：{ROLES.find((r) => r.key === role)?.label}</span>
-        {myRole === 'admin' && <>
-          <span className="muted">確認用にほかの役割で見る</span>
-          <select value={role} onChange={(e) => setRole(e.target.value)} style={{ width: 'auto' }}>
-            {ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-          </select></>}
-        <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={useMock} onChange={(e) => setUseMock(e.target.checked)} style={{ width: 'auto' }} /> 仮データで表示</label>
-        {myRole === 'admin' && <button className="link" onClick={() => update({ stage: 0, ok: [], returned: '' })}>この月を最初からやり直す</button>}
-        <span className="muted">役割はログインした人で決まります。状態・計算・メールはまだ仮です</span>
-      </div>
 
       {view.fake && <div className="warn">Google につながっていないため、仮データで動いています。</div>}
 
