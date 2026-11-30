@@ -50,5 +50,6 @@ export const api = {
   del: (url) => request('DELETE', url),
   login: (username, password) => request('POST', '/api/login', { username, password }, true),
   logout: () => request('POST', '/api/logout'),
-  me: () => request('GET', '/api/me'),
+  // 役割が届かない（Java が古いまま）ときは、今までどおり「管理」として全部のメニューを出す
+  me: () => request('GET', '/api/me').then((d) => ({ name: d.username, role: 'ADMIN', roleLabel: '管理', ...d })),
 }
