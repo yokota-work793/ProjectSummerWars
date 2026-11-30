@@ -1,9 +1,12 @@
 // 担当：指輪（画面）。設定（API：/api/settings）
 import { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import Users from './Users.jsx'
 import { api } from '../api.js'
 import { Flash } from '../Layout.jsx'
 
 export default function Settings() {
+  const { user } = useOutletContext()
   const [v, setV] = useState(null)
   const [flash, setFlash] = useState({})
   const [sheetUrl, setSheetUrl] = useState('')
@@ -65,16 +68,19 @@ export default function Settings() {
           {field('PAY_EMPLOYMENT_PERMIL', '雇用保険（‰）', '既定 5（＝0.5%）。総支給（通勤手当を含む）にかける')}
           {field('PAY_SUPPORT_PERMIL', '子ども・子育て支援金（‰）', '既定 1.15')}
           {field('PAY_MONTHLY_HOURS', '月平均所定労働時間（時間）', '既定 160。残業単価＝（基本給＋手当）÷この時間')}
+          {field('PAY_PAY_MONTH_OFFSET', '給与の支払月（1＝翌月払い、0＝当月払い）', '既定 1。所得税はこの支払月の年の税額表で引く（2027年1月支払いから令和9年分）')}
           {field('PAY_OVERTIME_FLOOR_HOUR', '残業の1時間未満を切り捨てる（1＝する、0＝しない）', '既定 1（9月の明細は残業30分で時間外手当0円）')}
         </div>
-        <h2 className="section">所得税の税額表（月額表・甲欄）</h2>
+        <h2 className="section">所得税の税額表（月額表・甲欄）：ふだんは空でよい</h2>
         <div className="card pad">
           <label>国税庁の「給与所得の源泉徴収税額表（月額表）」の Excel から、「以上」「未満」「扶養0人〜7人」の列を全行コピーして貼り付けます
             <textarea rows={8} value={v.PAY_TAX_TABLE || ''} onChange={(e) => setV({ ...v, PAY_TAX_TABLE: e.target.value })} placeholder={'105,000\t107,000\t170\t0\t0 …'} style={{ fontFamily: 'monospace' }} />
-            <small>貼っていないときは計算式で出した概算になります（明細と数十円ずれることがあります）。2027年1月からは表が変わるので貼り直してください</small></label>
+            <small>空のときは、国税庁の令和8年分・令和9年分の月額表（システムに入っています）を支払う年で自動で使います。ここに貼ると、貼った表を優先します</small></label>
         </div>
         <div style={{ marginTop: 18 }}><button className="btn" disabled={busy}>保存</button></div>
       </form>
+
+      <div style={{ marginTop: 32 }}><Users me={user} embedded /></div>
     </>
   )
 }

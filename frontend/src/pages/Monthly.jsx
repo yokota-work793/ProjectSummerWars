@@ -92,7 +92,7 @@ export default function Monthly() {
   const ym = params.get('ym') || autoYm()
   const [view, setView] = useState(null)
   const [flash, setFlash] = useState({})
-  const [useMock, setUseMock] = useState(true)
+  const [useMock, setUseMock] = useState(false)   // 実際のデータで表示（仮データは確認用）
   const { user } = useOutletContext()
   const myRole = ROLE_OF[user.role] || 'admin'          // ログインした人の役割
   const [role, setRole] = useState(myRole)              // 管理の人だけ「確認用」に切り替えられる

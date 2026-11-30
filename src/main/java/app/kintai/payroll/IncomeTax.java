@@ -8,6 +8,7 @@ import java.util.List;
 
 /**
  * 所得税（源泉徴収税額表・月額表・甲欄）。
+ * ・国税庁の月額表（甲欄）を年分ごとに resources/tax/2026.tsv・2027.tsv として持っている（令和8年分・令和9年分）。支払う年の表で引く
  * ・画面「設定」に税額表（国税庁の月額表の Excel から「以上・未満・扶養0人〜7人」の列を貼る。タブ区切り）を貼ると、その表で引く（明細と同じ値になる）
  * ・表が無い・表の範囲外のときは「電子計算機等を使用して計算する方法」の式で計算し、概算として知らせる
  */
@@ -37,6 +38,28 @@ public final class IncomeTax {
     private static int num(String s) { return Integer.parseInt(s.trim().replace(",", "").replace("，", "")); }
 
     public boolean hasTable() { return !rows.isEmpty(); }
+
+    private static final java.util.Map<Integer, IncomeTax> BUILT_IN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 支払う年の税額表。設定に貼った表（override）があればそれを使い、無ければ同梱の表（その年が無ければ一番近い前の年）。
+     * 例：2026年に支払う給与＝令和8年分、2027年1月以降に支払う給与＝令和9年分
+     */
+    public static IncomeTax forYear(int year, String override) {
+        if (override != null && !override.isBlank()) return parse(override);
+        for (int y = year; y >= 2026; y--) {
+            IncomeTax t = BUILT_IN.computeIfAbsent(y, IncomeTax::load);
+            if (t.hasTable()) return t;
+        }
+        return parse("");
+    }
+    private static IncomeTax load(int year) {
+        try (var in = IncomeTax.class.getResourceAsStream("/tax/" + year + ".tsv")) {
+            return parse(in == null ? "" : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            return parse("");
+        }
+    }
 
     /** 結果（amount＝税額、estimated＝表で引けず式で出した概算） */
     public record Result(int amount, boolean estimated) {}

@@ -24,8 +24,8 @@ export default function Password() {
       <h1>パスワード変更</h1>
       <form className="card pad" onSubmit={save} style={{ maxWidth: 420 }}>
         <label>いまのパスワード<input type="password" value={v.current} onChange={set('current')} required /></label>
-        <label>新しいパスワード（8文字以上）<input type="password" value={v.next} onChange={set('next')} required minLength={8} /></label>
-        <label>新しいパスワード（もう一度）<input type="password" value={v.again} onChange={set('again')} required minLength={8} /></label>
+        <label>新しいパスワード（4文字以上）<input type="password" value={v.next} onChange={set('next')} required minLength={4} /></label>
+        <label>新しいパスワード（もう一度）<input type="password" value={v.again} onChange={set('again')} required minLength={4} /></label>
         <button className="btn" disabled={busy}>変える</button>
       </form>
     </>

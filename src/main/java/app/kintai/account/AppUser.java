@@ -27,6 +27,7 @@ public class AppUser {
     public String getRole() { return role; }
     public String getPasswordHash() { return passwordHash; }
     public boolean isEnabled() { return enabled; }
+    void setUsername(String v) { username = v; }
     void setDisplayName(String v) { displayName = v; }
     void setRole(String v) { role = v; }
     void setPasswordHash(String v) { passwordHash = v; }

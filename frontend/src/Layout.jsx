@@ -18,7 +18,6 @@ export default function Layout({ user, onLogout }) {
         {admin && <NavLink to="/employees" className={cls}>社員管理</NavLink>}
         <NavLink to="/monthly" className={cls}>給与計算</NavLink>
         {admin && <NavLink to="/settings" className={cls}>設定</NavLink>}
-        {admin && <NavLink to="/users" className={cls}>ログインする人</NavLink>}
         <div className="side-logout">
           <div className="side-user">{user.name}<br /><small>{user.roleLabel}・{user.username}</small></div>
           <NavLink to="/password" className="link light">パスワード変更</NavLink>

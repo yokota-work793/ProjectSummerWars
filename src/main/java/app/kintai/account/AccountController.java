@@ -40,7 +40,7 @@ public class AccountController {
     @PutMapping("/api/users/{id}")
     public ApiMessage update(@PathVariable long id, @RequestBody AccountService.UserForm f) {
         var u = service.update(id, f);
-        return ApiMessage.of(u.name() + "さんを保存しました。");
+        return ApiMessage.of(u.name() + "さん（ユーザー名 " + u.username() + "）を保存しました。");
     }
 
     @DeleteMapping("/api/users/{id}")

@@ -29,7 +29,7 @@
 
 ## 作業のしかた（画面が React になってから）
 - 画面は `frontend/`（React・指輪）にある。このフォルダは Java 側で、画面の HTML はもう Java にはない（Thymeleaf は廃止）
-- 動かす：ターミナル1で `cd ~\ProjectSummerWars` → `git pull` → `.\gradlew bootRun`（Eclipse なら KintaiApplication を「実行」）、ターミナル2で `cd ~\ProjectSummerWars\frontend` → `npm install` → `npm run dev` → ブラウザで http://localhost:5123（`demo` / `1111`）。`80% EXECUTING` で止まって見えれば起動成功
+- 動かす：ターミナル1で `cd ~\ProjectSummerWars` → `git pull` → `.\gradlew bootRun`（Eclipse なら KintaiApplication を「実行」）、ターミナル2で `cd ~\ProjectSummerWars\frontend` → `npm install` → `npm run dev` → ブラウザで http://localhost:5123（`yamamoto` / `1111`）。`80% EXECUTING` で止まって見えれば起動成功
 - Java を変えたら：Java を止めて起動し直す → ブラウザを F5。テストは Eclipse でテストファイルを右クリック →「JUnit テスト」か `.\gradlew test`
 - 手順の詳細・エラーが出たとき・Eclipse はルートの README.md
 - API は EmployeeController（/api/employees）。画面は frontend/src/pages/EmployeeList.jsx・EmployeeForm.jsx（指輪）

@@ -19,6 +19,7 @@ import java.util.*;
  */
 @Service
 public class PayrollService {
+    public static final String PAY_OFFSET = "PAY_PAY_MONTH_OFFSET";
     private final EmployeeRepository employees;
     private final AppSettings settings;
 
@@ -27,7 +28,10 @@ public class PayrollService {
     @Transactional(readOnly = true)
     public Map<String, PayrollCalculator.Slip> calc(String ym, List<List<String>> rows) {
         PayrollRates rates = PayrollRates.from(settings);
-        IncomeTax tax = IncomeTax.parse(settings.get(IncomeTax.TABLE_KEY));
+        // 所得税は「支払う年」の税額表で引く。支払いは翌月（設定 PAY_PAY_MONTH_OFFSET で変更。0＝当月払い）
+        int offset = 1;
+        try { String o = settings.get(PAY_OFFSET); if (!o.isBlank()) offset = Integer.parseInt(o.trim()); } catch (NumberFormatException ignore) { }
+        IncomeTax tax = IncomeTax.forYear(YearMonth.parse(ym).plusMonths(offset).getYear(), settings.get(IncomeTax.TABLE_KEY));
         LocalDate monthEnd = YearMonth.parse(ym).atEndOfMonth();
         Map<String, PayrollCalculator.Slip> out = new LinkedHashMap<>();
         for (List<String> r : rows) {

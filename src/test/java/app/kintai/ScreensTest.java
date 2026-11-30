@@ -27,9 +27,9 @@ class ScreensTest {
 
     @Test
     void 開発用のユーザーでログインできる() throws Exception {
-        mvc.perform(post("/api/login").with(csrf()).param("username", "demo").param("password", "1111"))
+        mvc.perform(post("/api/login").with(csrf()).param("username", "yamamoto").param("password", "1111"))
                 .andExpect(status().isOk());
-        mvc.perform(post("/api/login").with(csrf()).param("username", "demo").param("password", "xxxx"))
+        mvc.perform(post("/api/login").with(csrf()).param("username", "yamamoto").param("password", "xxxx"))
                 .andExpect(status().isUnauthorized());
     }
 

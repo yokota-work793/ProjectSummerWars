@@ -60,6 +60,16 @@ class PayrollCalculatorTest {
     }
 
     @Test
+    void 同梱の国税庁の月額表で引ける() {
+        assertEquals(3270, IncomeTax.forYear(2026, "").calc(170724, 0).amount());   // 令和8年分：9月・10月の明細と同じ
+        assertFalse(IncomeTax.forYear(2026, "").calc(170724, 0).estimated());
+        assertEquals(3090, IncomeTax.forYear(2027, "").calc(170724, 0).amount());   // 令和9年分（2027年1月支払いから）
+        assertEquals(0, IncomeTax.forYear(2026, "").calc(104999, 0).amount());
+        assertEquals(170, IncomeTax.forYear(2026, "").calc(105000, 0).amount());
+        assertEquals(3090, IncomeTax.forYear(2030, "").calc(170724, 0).amount());   // 表が無い年は一番近い前の年の表
+    }
+
+    @Test
     void 標準報酬月額の等級() {
         assertEquals(200000, StandardMonthly.health(200000));
         assertEquals(220000, StandardMonthly.health(215389));

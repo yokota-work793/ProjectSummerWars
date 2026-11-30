@@ -22,7 +22,7 @@ class AccountTest {
 
     @Test
     void 管理が社労士を登録して社労士は給与計算だけ見られる() throws Exception {
-        MockHttpSession admin = login("demo", "1111");
+        MockHttpSession admin = login("yamamoto", "1111");
         mvc.perform(get("/api/me").session(admin)).andExpect(jsonPath("$.role").value("ADMIN"));
         mvc.perform(post("/api/users").session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"Sr@Example.com\",\"name\":\"社労士 花子\",\"role\":\"SR\",\"password\":\"password123\"}"))
@@ -32,7 +32,7 @@ class AccountTest {
                         .content("{\"username\":\"sr@example.com\",\"name\":\"x\",\"role\":\"SR\",\"password\":\"password123\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.username").exists());
         mvc.perform(post("/api/users").session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"acc@example.com\",\"name\":\"経理\",\"role\":\"ACCOUNTING\",\"password\":\"123\"}"))
+                        .content("{\"username\":\"acc@example.com\",\"name\":\"経理\",\"role\":\"ACCOUNTING\",\"password\":\"12\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.password").exists());
 
         MockHttpSession sr = login("sr@example.com", "password123");
@@ -48,6 +48,24 @@ class AccountTest {
                 .andExpect(status().isOk());
         mvc.perform(post("/api/login").with(csrf()).param("username", "sr@example.com").param("password", "newpass456"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void 最初の3人で入れてユーザー名とパスワードを変えられる() throws Exception {
+        login("syaroushi", "1111");
+        MockHttpSession keiri = login("keiri", "1111");
+        mvc.perform(get("/api/me").session(keiri)).andExpect(jsonPath("$.role").value("ACCOUNTING"));
+        MockHttpSession admin = login("yamamoto", "1111");
+        String body = mvc.perform(get("/api/users").session(admin)).andReturn().getResponse().getContentAsString();
+        String id = body.replaceAll("(?s).*\\{\"id\":(\\d+),\"username\":\"keiri\".*", "$1");
+        mvc.perform(put("/api/users/" + id).session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"keiri2\",\"password\":\"2222\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/login").with(csrf()).param("username", "keiri2").param("password", "2222"))
+                .andExpect(status().isOk());
+        mvc.perform(put("/api/users/" + id).session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"syaroushi\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

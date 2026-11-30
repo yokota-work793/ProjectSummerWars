@@ -1,4 +1,4 @@
-// 担当：指輪（画面）。ログインする人の登録（API：/api/users。「管理」の人だけ）
+// 担当：指輪（画面）。ログインする人の登録・ユーザー名とパスワードの変更（API：/api/users。「管理」の人だけ）。画面「設定」の中に出す
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { Flash } from '../Layout.jsx'
@@ -11,7 +11,7 @@ const ROLE_NOTE = {
 }
 const EMPTY = { username: '', name: '', role: 'SR', password: '' }
 
-export default function Users({ me }) {
+export default function Users({ me, embedded = false }) {
   const [list, setList] = useState(null)
   const [flash, setFlash] = useState({})
   const [form, setForm] = useState(EMPTY)
@@ -33,8 +33,17 @@ export default function Users({ me }) {
   }
   const change = (u, patch) => run(() => api.put(`/api/users/${u.id}`, patch))
   const resetPw = (u) => {
-    const pw = prompt(`${u.name}さんの新しいパスワード（8文字以上）`)
+    const pw = prompt(`${u.name}さんの新しいパスワード（4文字以上）`)
     if (pw) change(u, { password: pw })
+  }
+  const rename = async (u) => {
+    const n = prompt(`${u.name}さんの新しいユーザー名（半角英数字3文字以上）`, u.username)
+    if (!n || n === u.username) return
+    const ok = await change(u, { username: n })
+    if (ok && u.username === me.username) {   // 自分のユーザー名を変えたら入り直す
+      alert('自分のユーザー名を変えたので、新しいユーザー名でログインし直してください。')
+      await api.logout().catch(() => {}); window.location.href = '/login'
+    }
   }
   const remove = (u) => { if (confirm(`${u.name}さんを削除します。よろしいですか？`)) run(() => api.del(`/api/users/${u.id}`)) }
 
@@ -44,14 +53,14 @@ export default function Users({ me }) {
   return (
     <>
       <Flash {...flash} />
-      <h1>ログインする人</h1>
-      <p className="muted lead">管理画面に入れる人（社労士・山本さん・経理など）を登録します。ユーザー名はメールアドレスです。役割で見られる画面が変わります。</p>
+      {embedded ? <h2 className="section">ログインする人（ユーザー名・パスワード）</h2> : <h1>ログインする人</h1>}
+      <p className="muted lead">管理画面に入れる人を登録し、ユーザー名とパスワードを変えます。役割で見られる画面が変わります。最初は yamamoto（管理）・syaroushi（社労士）・keiri（経理）、パスワードはすべて 1111 です。</p>
 
       <section className="card pad mb">
         <h2>新しく登録する</h2>
         <form onSubmit={add}>
           <div className="grid">
-            <label>メールアドレス（ユーザー名）<input type="email" value={form.username} onChange={set('username')} required />{err('username')}</label>
+            <label>ユーザー名（半角英数字）<input value={form.username} onChange={set('username')} placeholder="例：tanaka" required minLength={3} />{err('username')}</label>
             <label>名前<input value={form.name} onChange={set('name')} placeholder="例：社労士 花子" required />{err('name')}</label>
             <label>役割
               <select value={form.role} onChange={set('role')}>
@@ -59,7 +68,7 @@ export default function Users({ me }) {
               </select>
               <small>{ROLE_NOTE[form.role]}</small>{err('role')}
             </label>
-            <label>最初のパスワード（8文字以上）<input type="text" value={form.password} onChange={set('password')} required minLength={8} />
+            <label>最初のパスワード（4文字以上）<input type="text" value={form.password} onChange={set('password')} required minLength={4} />
               <small>本人に伝えて、ログイン後に「パスワード変更」で変えてもらいます</small>{err('password')}</label>
           </div>
           <button className="btn" disabled={busy}>登録する</button>
@@ -69,7 +78,7 @@ export default function Users({ me }) {
       <section className="card">
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>名前</th><th>メールアドレス</th><th>役割</th><th>状態</th><th></th></tr></thead>
+            <thead><tr><th>名前</th><th>ユーザー名</th><th>役割</th><th>状態</th><th></th></tr></thead>
             <tbody>
               {list === null && <tr><td colSpan={5} className="muted">読み込み中…</td></tr>}
               {list?.length === 0 && <tr><td colSpan={5} className="muted">まだだれも登録されていません（いまは初期の管理者 {me.username} で入っています）</td></tr>}
@@ -85,7 +94,8 @@ export default function Users({ me }) {
                   <td>{u.enabled ? <span className="tag ok">使える</span> : <span className="tag gray">止めている</span>}</td>
                   <td className="row" style={{ gap: 8 }}>
                     <button className="link" disabled={busy} onClick={() => change(u, { enabled: !u.enabled })}>{u.enabled ? '止める' : '使えるようにする'}</button>
-                    <button className="link" disabled={busy} onClick={() => resetPw(u)}>パスワード再設定</button>
+                    <button className="link" disabled={busy} onClick={() => rename(u)}>ユーザー名変更</button>
+                    <button className="link" disabled={busy} onClick={() => resetPw(u)}>パスワード変更</button>
                     {u.username !== me.username && <button className="link" disabled={busy} onClick={() => remove(u)}>削除</button>}
                   </td>
                 </tr>

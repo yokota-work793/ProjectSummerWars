@@ -8,7 +8,6 @@ import EmployeeList from './pages/EmployeeList.jsx'
 import EmployeeForm from './pages/EmployeeForm.jsx'
 import Monthly from './pages/Monthly.jsx'
 import Settings from './pages/Settings.jsx'
-import Users from './pages/Users.jsx'
 import Password from './pages/Password.jsx'
 
 export default function App() {
@@ -48,7 +47,7 @@ export default function App() {
         <Route path="/employees/:no" element={<EmployeeForm />} />
         <Route path="/monthly" element={<Monthly />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/users" element={<Users me={user} />} />
+        <Route path="/users" element={<Navigate to="/settings" replace />} />
         <Route path="/password" element={<Password />} />
         <Route path="*" element={<Navigate to="/employees" replace />} />
       </Route>
