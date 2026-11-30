@@ -16,7 +16,28 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, url, body, isForm = false) {
+// いまこの画面がログインしている人。同じブラウザの別タブで別の人がログインすると Cookie が入れ替わるので、ずれたら知らせる
+let current = null
+const sameUser = (a, b) => a && b && a.username === b.username && a.role === b.role
+async function whoAmI() {
+  const res = await fetch('/api/me', { credentials: 'same-origin' })
+  if (res.status === 401) { window.dispatchEvent(new Event('kintai:logout')); return null }
+  const d = safeJson(await res.text())
+  return d ? { name: d.username, role: 'ADMIN', roleLabel: '管理', ...d } : null
+}
+/** ログインしている人が変わっていたら kintai:user-changed を出す。変わっていたら true */
+export async function checkUser() {
+  const u = await whoAmI().catch(() => null)
+  if (u && current && !sameUser(u, current)) {
+    current = u
+    window.dispatchEvent(new CustomEvent('kintai:user-changed', { detail: u }))
+    return true
+  }
+  if (u) current = u
+  return false
+}
+
+async function request(method, url, body, isForm = false, retried = false) {
   const headers = { 'X-XSRF-TOKEN': csrfToken() }
   let payload
   if (body !== undefined) {
@@ -32,6 +53,12 @@ async function request(method, url, body, isForm = false) {
   if (res.status === 401) {
     window.dispatchEvent(new Event('kintai:logout'))
     throw new ApiError(401, 'ログインしてください')
+  }
+  if (res.status === 403 && !retried) {
+    // 1) 別タブで別の人がログインして入れ替わった → 画面をその人に合わせる
+    if (await checkUser()) throw new ApiError(403, '同じブラウザの別のタブで別の人がログインしたため、画面をその人に切り替えました。別の人で試すときはシークレットウィンドウを使ってください')
+    // 2) 安全対策の値（CSRF）が古かった → 新しい値でもう一度だけ送る
+    if (method !== 'GET') return request(method, url, body, isForm, true)
   }
   const text = await res.text()
   const data = text ? safeJson(text) : null
@@ -51,5 +78,5 @@ export const api = {
   login: (username, password) => request('POST', '/api/login', { username, password }, true),
   logout: () => request('POST', '/api/logout'),
   // 役割が届かない（Java が古いまま）ときは、今までどおり「管理」として全部のメニューを出す
-  me: () => request('GET', '/api/me').then((d) => ({ name: d.username, role: 'ADMIN', roleLabel: '管理', ...d })),
+  me: () => request('GET', '/api/me').then((d) => (current = { name: d.username, role: 'ADMIN', roleLabel: '管理', ...d })),
 }

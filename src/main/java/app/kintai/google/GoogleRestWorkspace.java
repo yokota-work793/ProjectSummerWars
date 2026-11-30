@@ -25,7 +25,8 @@ public class GoogleRestWorkspace implements GoogleWorkspace {
     public GoogleRestWorkspace(String credentialsPath) {
         try (var in = new FileInputStream(credentialsPath)) {
             credentials = GoogleCredentials.fromStream(in).createScoped(List.of(
-                    "https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"));
+                    "https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive",
+                    "https://www.googleapis.com/auth/gmail.send"));
         } catch (IOException e) {
             throw new UncheckedIOException("Google の鍵ファイルを読めません：" + credentialsPath, e);
         }
@@ -165,5 +166,20 @@ public class GoogleRestWorkspace implements GoogleWorkspace {
                 .contentType(MediaType.parseMediaType("multipart/related; boundary=" + boundary)).body(out.toByteArray()))
                 .retrieve().body(Map.class);
         return String.valueOf(res.get("id"));
+    }
+
+    // ---- メール（2026/11/30 指輪が追加） ----
+
+    @Override
+    public void sendMail(String to, String subject, String body) {
+        var b64 = java.util.Base64.getEncoder();
+        var utf8 = java.nio.charset.StandardCharsets.UTF_8;
+        String mime = "To: " + to + "\r\n"
+                + "Subject: =?UTF-8?B?" + b64.encodeToString(subject.getBytes(utf8)) + "?=\r\n"
+                + "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+                + b64.encodeToString(body.getBytes(utf8));
+        String raw = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(mime.getBytes(utf8));
+        auth(http.post().uri("https://gmail.googleapis.com/gmail/v1/users/me/messages/send")
+                .contentType(MediaType.APPLICATION_JSON).body(Map.of("raw", raw))).retrieve().toBodilessEntity();
     }
 }

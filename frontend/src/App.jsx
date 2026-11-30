@@ -1,7 +1,7 @@
 // 担当：指輪（画面）。画面の切り替え（URL ごとにどの画面を出すか）とログインの確認。役割で出す画面を変える
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { api } from './api.js'
+import { api, checkUser } from './api.js'
 import Layout from './Layout.jsx'
 import Login from './pages/Login.jsx'
 import EmployeeList from './pages/EmployeeList.jsx'
@@ -17,8 +17,17 @@ export default function App() {
   useEffect(() => {
     api.me().then(setUser).catch(() => setUser(null))
     const onLogout = () => setUser(null)
+    // 別タブで別の人がログインしたら、この画面もその人に切り替える（役割がごちゃまぜにならないように）
+    const onChanged = (e) => setUser(e.detail)
+    const onFocus = () => { checkUser() }
     window.addEventListener('kintai:logout', onLogout)
-    return () => window.removeEventListener('kintai:logout', onLogout)
+    window.addEventListener('kintai:user-changed', onChanged)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      window.removeEventListener('kintai:logout', onLogout)
+      window.removeEventListener('kintai:user-changed', onChanged)
+      window.removeEventListener('focus', onFocus)
+    }
   }, [])
 
   if (user === undefined) return <div className="center muted">読み込み中…</div>

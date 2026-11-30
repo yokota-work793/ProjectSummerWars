@@ -1,7 +1,9 @@
 // 担当：指輪（給与計算のテスト）。変更する前に src/test/README.md を読み、担当外の人は担当者に相談する
 package app.kintai.payroll;
 
-import app.kintai.common.BusinessException;
+import app.kintai.employee.Employee;
+import app.kintai.employee.EmployeeRepository;
+import java.util.Optional;
 import app.kintai.google.FakeGoogleWorkspace;
 import app.kintai.settings.AppSettings;
 import org.junit.jupiter.api.Test;
@@ -29,10 +31,15 @@ class PayslipArchiveTest {
 
     @Test
     void HTMLに名前と差引支給額が入り_記号はエスケープされる() {
-        String html = PayslipHtml.of("2026-09", "0001", "指輪<直人>", slip());
-        assertTrue(html.contains("2026年9月分"));
+        List<String> r = row("S-015", "指輪<直人>");
+        r.set(8, "21"); r.set(9, "168:00"); r.set(10, "0:30");
+        String html = PayslipHtml.of("2026-09", r, slip(), "株式会社SyeeD");
+        assertTrue(html.contains("令和8年") && html.contains("9月分"));
         assertTrue(html.contains("指輪&lt;直人&gt;"));
-        assertTrue(html.contains(String.format("%,d", slip().net()) + "円"));
+        assertTrue(html.contains(">182843<"));      // 差引支給額（会社の明細と同じくカンマなし）
+        assertTrue(html.contains(">21日<"));
+        assertTrue(html.contains(">168時間<"));
+        assertTrue(html.contains(">0.5時間<"));
         assertTrue(html.contains("所得税"));
     }
 
@@ -42,19 +49,31 @@ class PayslipArchiveTest {
         when(settings.get(PayslipArchive.FOLDER_KEY)).thenReturn("https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz012345");
         PayrollService payroll = mock(PayrollService.class);
         when(payroll.calc(any(), anyList())).thenReturn(Map.of("0001", slip(), "0002", slip()));
-        var r = new PayslipArchive(payroll, new FakeGoogleWorkspace(), settings)
+        EmployeeRepository repo = mock(EmployeeRepository.class);
+        Employee e = mock(Employee.class);
+        when(e.getEmail()).thenReturn("yubiwa@example.com");
+        when(repo.findByEmployeeNoAndDeletedAtIsNull("0001")).thenReturn(Optional.of(e));
+        when(repo.findByEmployeeNoAndDeletedAtIsNull("0002")).thenReturn(Optional.empty());
+        var r = new PayslipArchive(payroll, new FakeGoogleWorkspace(), settings, repo)
                 .save("2026-09", List.of(row("0001", "指輪"), row("0002", "宮谷"), row("0003", "計算なし")));
         assertEquals(2, r.saved().size());
-        assertTrue(r.errors().isEmpty());
+        assertEquals("yubiwa@example.com", r.saved().get(0).sharedTo());
+        assertEquals("", r.saved().get(1).sharedTo());
+        assertEquals(1, r.errors().size());   // 宮谷さん（0002）はメール未登録で共有できない
         assertTrue(r.fake());
         assertTrue(r.saved().get(0).url().startsWith("https://drive.google.com/file/d/"));
     }
 
     @Test
-    void 保存先フォルダが空ならエラー() {
+    void 個人フォルダも保存先フォルダも空なら保存しない() {
         AppSettings settings = mock(AppSettings.class);
         when(settings.get(PayslipArchive.FOLDER_KEY)).thenReturn("");
-        var a = new PayslipArchive(mock(PayrollService.class), new FakeGoogleWorkspace(), settings);
-        assertThrows(BusinessException.class, () -> a.save("2026-09", List.of(row("0001", "指輪"))));
+        PayrollService payroll = mock(PayrollService.class);
+        when(payroll.calc(any(), anyList())).thenReturn(Map.of("0001", slip()));
+        EmployeeRepository repo = mock(EmployeeRepository.class);
+        when(repo.findByEmployeeNoAndDeletedAtIsNull("0001")).thenReturn(Optional.empty());
+        var r = new PayslipArchive(payroll, new FakeGoogleWorkspace(), settings, repo).save("2026-09", List.of(row("0001", "指輪")));
+        assertTrue(r.saved().isEmpty());
+        assertEquals(1, r.errors().size());
     }
 }

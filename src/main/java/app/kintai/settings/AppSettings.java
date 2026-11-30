@@ -16,15 +16,16 @@ public class AppSettings {
     public static final String ROOT_FOLDER = "ROOT_FOLDER_URL";             // 社員フォルダを作る親フォルダ
     public static final String RETIRED_FOLDER = "RETIRED_FOLDER_URL";       // 退職者フォルダ
     public static final String MAIL_TO = "MAIL_TO";                         // 社労士のメールアドレス
+    public static final String MAIL_ADMIN = "MAIL_ADMIN";                   // 山本さん（管理）のメールアドレス
     public static final String TRANSPORT_SHEET = "FORM_TRANSPORT_SHEET_URL"; // 交通費フォームの回答シート
     public static final String EXPENSE_SHEET = "FORM_EXPENSE_SHEET_URL";     // 経費フォームの回答シート
     public static final String TRANSPORT_FORM = "FORM_TRANSPORT_URL";       // 交通費フォーム（社員に配るURL）
     public static final String EXPENSE_FORM = "FORM_EXPENSE_URL";           // 経費フォーム（社員に配るURL）
-    public static final List<String> KEYS = List.of(TEMPLATE_SHEET, ROOT_FOLDER, RETIRED_FOLDER, MAIL_TO,
+    public static final List<String> KEYS = List.of(TEMPLATE_SHEET, ROOT_FOLDER, RETIRED_FOLDER, MAIL_TO, MAIL_ADMIN,
             TRANSPORT_FORM, TRANSPORT_SHEET, EXPENSE_FORM, EXPENSE_SHEET,
             // 給与計算の率と所得税の税額表（payroll/PayrollRates・IncomeTax。空なら既定値）
             "PAY_HEALTH_PERMIL", "PAY_CARE_PERMIL", "PAY_PENSION_PERMIL", "PAY_EMPLOYMENT_PERMIL", "PAY_SUPPORT_PERMIL",
-            "PAY_MONTHLY_HOURS", "PAY_OVERTIME_FLOOR_HOUR", "PAY_TAX_TABLE", "PAY_PAY_MONTH_OFFSET", "PAY_PDF_FOLDER");
+            "PAY_MONTHLY_HOURS", "PAY_OVERTIME_FLOOR_HOUR", "PAY_TAX_TABLE", "PAY_PAY_MONTH_OFFSET", "PAY_PDF_FOLDER", "PAY_COMPANY_NAME");
 
     private final JdbcTemplate jdbc;
     public AppSettings(JdbcTemplate jdbc) { this.jdbc = jdbc; }

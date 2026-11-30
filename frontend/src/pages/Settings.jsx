@@ -58,10 +58,12 @@ export default function Settings() {
         <p className="muted">回答シートには「社員番号」「利用日（日付）」「金額」の質問の列と、山本さんがチェックする「承認」列が必要です（承認の列はシートに自分で足します）。</p>
         <h2 className="section">社労士</h2>
         <div className="card pad grid">
-          {field('MAIL_TO', '社労士のメールアドレス', '明細および月次集計のCSVを送る先', 'email')}
+          {field('MAIL_TO', '社労士のメールアドレス', '明細および月次集計のCSVを送る先。試しの間は sashiwa0713naoto@gmail.com、本番は社労士本人のアドレスに変える', 'email')}
+          {field('MAIL_ADMIN', '山本さん（管理）のメールアドレス', '承認・差し戻しのお知らせを送る先。試しの間は sashiwa0713naoto@gmail.com、本番は山本さん本人のアドレスに変える', 'email')}
         </div>
         <h2 className="section">給与計算の率（本人負担分・‰＝千分率。空なら既定値）</h2>
         <div className="card pad grid">
+          {field('PAY_COMPANY_NAME', '明細に載せる会社名', '空なら「株式会社SyeeD」')}
           {field('PAY_PDF_FOLDER', '明細の保存先フォルダ（Google Drive の URL）', '給与計算の「明細を Drive に保存」で、報酬明細書の PDF をここに入れます。サービスアカウントを編集者で共有しておくこと')}
           {field('PAY_HEALTH_PERMIL', '健康保険（‰）', '既定 48.35（＝4.835%）。協会けんぽの都道府県の料率の半分')}
           {field('PAY_CARE_PERMIL', '介護保険（‰）', '既定 7.95。40〜64歳の人だけ')}

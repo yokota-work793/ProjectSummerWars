@@ -31,6 +31,14 @@
 ## 明細を Drive に保存（PayslipArchive・PayslipHtml）
 
 - 給与計算の画面で、承認後（振込待ち・完了）に管理の人が「明細を Drive に保存」を押すと、1人1つの「報酬明細書_2026-09_0001_氏名.pdf」を作る。
-- 保存先は設定の「明細の保存先フォルダ」（`PAY_PDF_FOLDER`）。そのフォルダをサービスアカウントに「編集者」で共有しておくこと。
+- 保存先は社員の「個人フォルダ」。空なら設定の「明細の保存先フォルダ」（`PAY_PDF_FOLDER`）。そのフォルダをサービスアカウントに「編集者」で共有しておくこと。
 - 作り方：明細を HTML にする → Google ドキュメントとして上げる → PDF に書き出して保存 → 途中のドキュメントを消す（日本語のフォントは Google 側で付くので、Java にフォントを入れなくてよい）。
 - API：`POST /api/payroll/pdf`（`{ym, rows}`、管理だけ）。`GoogleWorkspace.saveHtmlAsPdf` を使う（宮谷さんの google フォルダに1つ追加。2026/11/30）。
+- 保存した PDF は、社員に登録したメールアドレスへ「閲覧者」で共有する（Google から本人に通知メールが届く）。メール未登録の人は共有せず、画面に出す。
+- 注意：サービスアカウントは自分の保存容量を持たないため、個人の Gmail のマイドライブには PDF を作れない（storageQuotaExceeded）。
+  個人の Gmail で使うときは、GOOGLE_CREDENTIALS に「authorized_user」形式の鍵（OAuth でログインした本人の鍵）を指定する。コードの変更は要らない。
+
+## お知らせメール（PayrollNotifier）
+
+- 「社労士へ回す」→ 社労士（設定 MAIL_TO）、「承認する」「差し戻す」→ 山本さん（設定 MAIL_ADMIN）にメールを送る。API：`POST /api/payroll/notify`
+- 送り方：SPRING_MAIL_HOST があればそのメールサーバー、なければ Google の鍵の本人の Gmail から送る（鍵に gmail.send の許可が要る。tools/google-login.ps1 で作り直す）

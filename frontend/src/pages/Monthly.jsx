@@ -105,16 +105,35 @@ export default function Monthly() {
   const [backing, setBacking] = useState(false)
   const [why, setWhy] = useState('')
 
+  // 社員の勤怠シートから取り込む（管理だけ）。まだ1人も入っていない月は、開いたときに自動で取り込む
+  const [collecting, setCollecting] = useState(false)
+  const collect = (auto = false) => {
+    setCollecting(true)
+    return api.post(`/api/monthly/collect?ym=${ym}`)
+      .then((r) => { setFlash(r.errors?.length ? { message: r.message, errors: r.errors } : auto ? {} : { message: r.message }); return api.get(`/api/monthly?ym=${ym}`) })
+      .then(setView)
+      .catch((e) => setFlash({ error: '勤怠を取り込めません：' + e.message }))
+      .finally(() => setCollecting(false))
+  }
   useEffect(() => {
     setFlow(loadFlow(ym)); setOpen(null)
-    api.get(`/api/monthly?ym=${ym}`).then(setView).catch((e) => setFlash({ error: e.message }))
+    api.get(`/api/monthly?ym=${ym}`).then((v) => {
+      setView(v)
+      if (user.role === 'ADMIN' && v.rows.length === 0) collect(true)
+    }).catch((e) => setFlash({ error: e.message }))
   }, [ym])
   const go = (next) => { setFlash({}); setParams({ ym: next }) }
   const update = (patch) => { const f = { ...flow, ...patch }; setFlow(f); saveFlow(ym, f) }
-  const mail = (to, text) => {
+  // 画面の右下に「送りました」を出し、sr（社労士）・admin（山本さん）には本当にメールを送る
+  const mail = (to, text, role) => {
     const id = Date.now() + Math.random()
     setMails((m) => [{ id, to, text }, ...m])
     setTimeout(() => setMails((m) => m.filter((x) => x.id !== id)), 7000)
+    if (role) {
+      const body = `${text}\n\n勤怠・給与集計：${window.location.origin}/monthly?ym=${ym}`
+      api.post('/api/payroll/notify', { to: role, subject: `【勤怠・給与集計】${text}`, body })
+        .catch((e) => setFlash({ error: e.message }))
+    }
   }
 
   const baseItems = useMemo(() => {
@@ -149,21 +168,22 @@ export default function Monthly() {
 
   const next = () => {
     if (s === 0) update({ stage: 1, returned: '' })
-    if (s === 1) { update({ stage: 2 }); mail('社労士', `${label(ym)}分の給与明細を確認してください（画面へのリンク）`) }
-    if (s === 2) { update({ stage: 3 }); mail('山本さん・経理', `${label(ym)}分が承認されました。振込をお願いします（振込一覧へのリンク）`) }
+    if (s === 1) { update({ stage: 2 }); mail('社労士', `${label(ym)}分の給与明細を確認してください`, 'sr') }
+    if (s === 2) { update({ stage: 3 }); mail('山本さん・経理', `${label(ym)}分が承認されました。振込をお願いします`, 'admin') }
     if (s === 3) { update({ stage: 4 }); mail(`各社員（${items.length}人）`, `${label(ym)}分の明細が見られるようになりました（リンク）`) }
   }
   const sendBack = (e) => {
     e.preventDefault()
     const reason = why.trim() || '理由なし'
     update({ stage: 1, returned: reason }); setBacking(false); setWhy('')
-    mail('山本さん', `差し戻されました：${reason}`)
+    mail('山本さん', `${label(ym)}分が差し戻されました：${reason}`, 'admin')
   }
   const wait = (t) => <div className="pf-wait">{t}</div>
 
   let action = null
   if (s === 0) action = role === 'admin'
-    ? <><button className="btn pf-big" disabled={issues > 0} onClick={next}>給与計算する</button>
+    ? <><button className="btn pf-big" disabled={issues > 0 || items.length === 0} onClick={next}>給与計算する</button>
+        <button className="btn-sub" disabled={collecting} onClick={() => collect()}>{collecting ? '取り込んでいます…' : '勤怠を取り込み直す'}</button>
         <span className="muted">{label(ym)}分の勤怠・交通費・休暇を取り込み中です。{issues
           ? <><span className="tag bad">要確認 {issues}人</span> 内容を確認して「このまま計算OK」にチェックを付けると計算できます</>
           : <><span className="tag ok">計算できます</span>{checked ? `（${checked}人は確認済みとして計算）` : ''}</>}</span></>
@@ -187,11 +207,11 @@ export default function Monthly() {
       setSaving(true)
       savePdfs(ym, items.map((it) => it.row))
         .then((r) => setFlash(r.errors.length
-          ? { error: `${r.saved.length}人分を保存しました。保存できなかった人：` + r.errors.join('／') }
-          : { message: `${r.saved.length}人分の報酬明細書を Drive に保存しました` + (r.fake ? '（仮データのため実際には保存していません）' : '') }))
+          ? { error: `${r.saved.length}人分を保存しました。うまくいかなかったこと：` + r.errors.join('／') }
+          : { message: `${r.saved.length}人分の報酬明細書を Drive に保存し、本人に共有しました` + (r.fake ? '（仮データのため実際には保存していません）' : '') }))
         .catch((e) => setFlash({ error: e.message }))
         .finally(() => setSaving(false))
-    }}>{saving ? '保存しています…' : '明細を Drive に保存'}</button>)
+    }}>{saving ? '保存しています…' : '明細を Drive に保存して共有'}</button>)
   if (s === 3 && savePdf) action = <>{action}{savePdf}</>
   if (s === 4) action = <>{wait(`✓ ${label(ym)}分 完了（振込済・明細を配布済み）`)}{savePdf}</>
 

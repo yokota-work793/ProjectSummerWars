@@ -43,6 +43,7 @@ public class FakeGoogleWorkspace implements GoogleWorkspace {
     @Override public void share(String fileId, String email, String role) {}
     @Override public void unshare(String fileId, String email) {}
     @Override public void moveToFolder(String fileId, String folderId) {}
+    @Override public void sendMail(String to, String subject, String body) {}
     @Override public String saveHtmlAsPdf(String name, String html, String folderId) { return "https://drive.google.com/file/d/" + fakeId() + "/view"; }
 
     private synchronized String fakeId() { return "FAKE" + String.format("%028d", ++seq); }

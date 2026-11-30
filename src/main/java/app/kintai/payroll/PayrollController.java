@@ -12,7 +12,18 @@ import java.util.Map;
 public class PayrollController {
     private final PayrollService service;
     private final PayslipArchive archive;
-    public PayrollController(PayrollService service, PayslipArchive archive) { this.service = service; this.archive = archive; }
+    private final PayrollNotifier notifier;
+    public PayrollController(PayrollService service, PayslipArchive archive, PayrollNotifier notifier) {
+        this.service = service; this.archive = archive; this.notifier = notifier;
+    }
+
+    public record NotifyRequest(String to, String subject, String body) {}
+
+    /** POST /api/payroll/notify：{to: sr|admin, subject, body} → 送った宛先 */
+    @PostMapping("/notify")
+    public Map<String, String> notify(@RequestBody NotifyRequest req) {
+        return Map.of("to", notifier.send(req.to(), req.subject(), req.body()));
+    }
 
     public record CalcRequest(String ym, List<List<String>> rows) {}
 

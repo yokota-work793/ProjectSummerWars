@@ -42,6 +42,9 @@ public interface GoogleWorkspace {
      */
     String saveHtmlAsPdf(String name, String html, String folderId);
 
+    /** ログインしている本人の Gmail からメールを送る（2026/11/30 指輪が追加。給与計算のお知らせ用。鍵に gmail.send の許可が要る） */
+    void sendMail(String to, String subject, String body);
+
     /** 仮データで動いているか（画面に表示する） */
     default boolean isFake() { return false; }
 }

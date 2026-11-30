@@ -49,7 +49,17 @@ public class PayrollService {
                     min(r.get(10)), min(r.get(11)), min(r.get(13)), min(r.get(14)), num(r.get(8)),
                     e.map(Employee::getStandardMonthlyPay).orElse(0), e.map(Employee::getResidentTax).orElse(0),
                     e.map(Employee::getDependents).orElse(0), care);
-            out.put(no, PayrollCalculator.calc(in, rates, tax));
+            PayrollCalculator.Slip slip = PayrollCalculator.calc(in, rates, tax);
+            // 会社の明細と合わなくなる原因を、明細の「注意」に出す（社員ごとに足りない情報が分かるように）
+            List<String> n = slip.notes();
+            if (e.isEmpty()) n.add("社員管理に社員番号 " + no + " がないため、標準報酬月額・住民税・扶養・生年月日を使わずに計算しました");
+            else {
+                if (e.get().getBirthDate() == null) n.add("生年月日が入っていないため、介護保険（40〜64歳）をかけていません");
+                if (e.get().getResidentTax() == 0) n.add("住民税が 0 円です（特別徴収の通知の額を入れてください）");
+            }
+            if (min(r.get(12)) > 0) n.add("土曜出勤 " + r.get(12) + " は割増の扱いが未確定のため、手当に入れていません（社労士に確認中）");
+            if (min(r.get(10)) > 60 * 60) n.add("残業が月60時間を超えています。60時間超の割増（50%）はまだ計算していません");
+            out.put(no, slip);
         }
         return out;
     }

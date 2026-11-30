@@ -40,6 +40,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/me", "/api/me/**").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/monthly", "/api/monthly/csv").authenticated()   // 給与計算を見る：全員
                     .requestMatchers(HttpMethod.POST, "/api/payroll/calc").authenticated()                 // 明細の計算（見るだけ）：全員
+                    .requestMatchers(HttpMethod.POST, "/api/payroll/notify").authenticated()               // 段階が変わったお知らせメール：全員（社労士の承認も送る）
                     .requestMatchers("/api/employees/**", "/api/settings/**", "/api/users/**", "/api/monthly/**").hasRole("ADMIN")
                     .requestMatchers("/api/**").hasRole("ADMIN")
                     .anyRequest().permitAll())   // React の画面ファイル（ログイン前にも表示する）
