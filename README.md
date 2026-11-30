@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 指輪 | 画面・設定・全体のまとめ | `frontend/`（React の画面すべて）、`src/main/java/app/kintai/settings/`、`config/HomeController.java`、`src/test/java/app/kintai/ScreensTest.java` | 全体の調整及びシステムの土台を作成 |
 | 横田 | 勤怠シートの読み取り・**集計ルール** | `src/main/java/app/kintai/attendance/`、`aggregate/`、それぞれのテスト | 社労士に集計ルールを確認し、テスト→AggregationRules の順で直す |
-| 山川 | 月次集計・交通費経費・ログイン・DB | `src/main/java/app/kintai/monthly/`、`expense/`、`config/SecurityConfig.java`、`src/main/resources/db/migration/`、それぞれのテスト | 社労士が読める CSV の形を確認し、MonthlyColumns を合わせる |
+| 山川 | 月次集計・交通費経費・ログイン・DB | `src/main/java/app/kintai/monthly/`、`expense/`、`config/SecurityConfig.java`、`account/`（ログインする人と役割）、`src/main/resources/db/migration/`、それぞれのテスト | 社労士が読める CSV の形を確認し、MonthlyColumns を合わせる |
 | 宮谷 | 社員管理・Google 連携 | `src/main/java/app/kintai/employee/`、`google/`、そのテスト | サービスアカウントを作り、本物の Google で登録〜共有を確かめる |
 | 全員 | 共通部分 | `common/`、`KintaiApplication.java`、`application.yml`、`build.gradle` など | 変えるときはチームに相談 |
 
@@ -148,6 +148,37 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 ---
 
+## ログインと役割（だれが何を見られるか）
+管理画面に入れるのは、登録した数人（社労士・山本さん・経理など）だけ。**ユーザー名はメールアドレス**で、役割によって見える画面が変わる。
+
+| 役割 | 左のメニュー | できること |
+|---|---|---|
+| 管理（山本さん・指輪など） | 社員管理・給与計算・設定・ログインする人 | 全部（取込〜給与計算・社労士へ回す・人の登録） |
+| 社労士 | 給与計算 | 承認する・差し戻す |
+| 経理 | 給与計算 | 振込済にする |
+
+- 社労士・経理が社員管理や設定の URL を直接開いても、給与計算に戻される。API も Java 側で止める（403「この操作はできません」）
+- 全員、左下の「パスワード変更」で自分のパスワードを変えられる
+- 管理の人は、給与計算の画面で「確認用にほかの役割で見る」を選ぶと、社労士・経理の画面を確かめられる
+
+### 人を登録する（最初の1回）
+1. `demo` / `1111`（本番は環境変数 ADMIN_USER / ADMIN_PASSWORD）でログインする。この人は表に無くても「管理」で入れる初期の管理者
+2. 左の「ログインする人」→ メールアドレス・名前・役割・最初のパスワード（8文字以上）を入れて「登録する」
+3. 本人にメールアドレスと最初のパスワードを伝え、ログイン後に「パスワード変更」で変えてもらう
+4. やめた人は「止める」（ログインできなくなる）か「削除」。パスワードを忘れた人は「パスワード再設定」
+
+### この変更を自分のPCに反映する方法
+今回は **Java（表 app_user を足す V5）と画面の両方**が変わっている。
+| 開き方 | やること |
+|---|---|
+| start.ps1 で起動している | 1分以内に自動で取り込まれ、「Java が変わりました」と出る → **Java の窓で `Ctrl + C`→Y → `.\gradlew bootRun`** → ブラウザを F5 |
+| ターミナル1・2で起動している | ターミナル1を `Ctrl + C`→Y → `cd ~\ProjectSummerWars` → `git pull` → `.\gradlew bootRun`。ターミナル2はそのままでよい（画面は自動で変わる）→ ブラウザを F5 |
+| Eclipse | `git pull`（または プロジェクトを右クリック → チーム → プル）→ 動いている KintaiApplication を止めて「実行」し直す |
+
+- 起動するときに表 app_user が自動で作られる（Flyway）。`Flyway` / `Migration` のエラーが出たら、下の「うまくいかないとき」のとおり `data` を消して起動し直す（自分のPCの試しデータは消える）
+- 反映できたか：ログインし直して、左下に「管理者（初期）・管理」と出て、メニューに「ログインする人」があれば OK
+- 本番（決まってから）：`git pull` → `cd frontend` → `npm run build` → ルートで `.\gradlew bootJar` → 動いているアプリを止めて新しい jar で起動し直す。表は起動時に自動で足される
+
 ## Eclipse で開く（Java 担当向け）
 Eclipse は **Java（ターミナル1の代わり）** に使う。画面（React）は上の「ターミナル2」のまま。React の編集は VS Code がおすすめ。
 
@@ -199,6 +230,6 @@ React が `src/main/resources/static` に入り、Java だけ（5124）で画面
 | 名前 | 中身 |
 |---|---|
 | DB_URL / DB_USER / DB_PASSWORD | PostgreSQL の接続先 |
-| ADMIN_USER / ADMIN_PASSWORD | ログイン（必ず変える） |
+| ADMIN_USER / ADMIN_PASSWORD | 初期の管理者のログイン（必ず変える）。ほかの人は画面「ログインする人」で登録する |
 | GOOGLE_CREDENTIALS | サービスアカウントの鍵ファイルの場所（鍵は Git に入れない） |
 | SPRING_MAIL_HOST / SPRING_MAIL_USERNAME / SPRING_MAIL_PASSWORD | 社労士へのメール |
