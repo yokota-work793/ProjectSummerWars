@@ -34,7 +34,7 @@ class ScreensTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     void 入力が足りないと400と入力欄ごとのエラー() throws Exception {
         mvc.perform(post("/api/employees").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"no\":\"\"}"))
                 .andExpect(status().isBadRequest())
@@ -42,7 +42,7 @@ class ScreensTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     void 社員を登録して月次集計まで() throws Exception {
         mvc.perform(get("/api/me")).andExpect(status().isOk());
         mvc.perform(get("/api/employees")).andExpect(status().isOk());
