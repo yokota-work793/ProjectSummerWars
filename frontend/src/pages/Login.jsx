@@ -15,7 +15,7 @@ export default function Login({ onLogin }) {
       await api.me().catch(() => {})       // 安全対策の値（Cookie）を先にもらう
       await api.login(username, password)
       const me = await api.me()
-      onLogin(me.username)
+      onLogin(me)
     } catch {
       setError('ユーザー名かパスワードが違います。')
     } finally {
@@ -28,7 +28,7 @@ export default function Login({ onLogin }) {
       <form className="card pad login" onSubmit={submit}>
         <h1>勤怠・給与集計</h1>
         {error && <div className="err">{error}</div>}
-        <label>ユーザー名<input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required /></label>
+        <label>メールアドレス（ユーザー名）<input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required /></label>
         <label>パスワード<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         <button className="btn" disabled={busy}>{busy ? 'ログイン中…' : 'ログイン'}</button>
       </form>

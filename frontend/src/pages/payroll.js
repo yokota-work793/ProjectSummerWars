@@ -6,12 +6,14 @@ export const STEPS = ['取込', '給与計算', '社労士の承認', '振込', 
 /** 月の状態：0=取込中 1=計算済（下書き） 2=承認待ち 3=承認済 4=振込済・配布済 */
 export const STAGE_LABEL = ['取込中', '計算済（下書き）', '社労士の承認待ち', '承認済（振込待ち）', '振込済・配布済']
 
-/** 役割（本番はログインした人の役割。いまは画面で切り替える仮のもの） */
+/** 画面の中の役割（ログインした人の役割から決まる。管理の人は確認用に切り替えられる） */
 export const ROLES = [
   { key: 'admin', label: '山本さん（管理）' },
   { key: 'sr', label: '社労士' },
   { key: 'acc', label: '経理' },
 ]
+/** Java の役割（/api/me の role）→ 画面の中の役割 */
+export const ROLE_OF = { ADMIN: 'admin', SR: 'sr', ACCOUNTING: 'acc' }
 
 const KEY = (ym) => `kintai:payflow:${ym}`
 export function loadFlow(ym) {

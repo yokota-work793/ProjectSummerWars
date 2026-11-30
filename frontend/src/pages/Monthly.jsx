@@ -1,11 +1,11 @@
 // 担当：指輪（画面）。給与計算（API：/api/monthly。列の定義は Java の MonthlyColumns＝山川さん）
 // 申請・取込状況は monthlyStatus.js、給与計算の流れと仮計算は payroll.js（どちらも仮。実データへの差し替えはそのファイルだけ）
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { Flash } from '../Layout.jsx'
 import { LEVEL, autoYm, mockRows, needsCheck, shiftYm, statusOf } from './monthlyStatus.js'
-import { ROLES, STAGE_LABEL, STEPS, calcPay, loadFlow, saveFlow } from './payroll.js'
+import { ROLES, ROLE_OF, STAGE_LABEL, STEPS, calcPay, loadFlow, saveFlow } from './payroll.js'
 
 const label = (ym) => `${Number(ym.slice(0, 4))}年${Number(ym.slice(5))}月`
 const yen = (n) => n.toLocaleString('ja-JP')
@@ -85,7 +85,9 @@ export default function Monthly() {
   const [view, setView] = useState(null)
   const [flash, setFlash] = useState({})
   const [useMock, setUseMock] = useState(true)
-  const [role, setRole] = useState('admin')
+  const { user } = useOutletContext()
+  const myRole = ROLE_OF[user.role] || 'admin'          // ログインした人の役割
+  const [role, setRole] = useState(myRole)              // 管理の人だけ「確認用」に切り替えられる
   const [flow, setFlow] = useState(() => loadFlow(ym))
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
@@ -178,13 +180,15 @@ export default function Monthly() {
 
       <div className="pf-demo row">
         <b>仮の操作</b>
-        <span>ログインしている人：</span>
-        <select value={role} onChange={(e) => setRole(e.target.value)} style={{ width: 'auto' }}>
-          {ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-        </select>
+        <span>表示：{ROLES.find((r) => r.key === role)?.label}</span>
+        {myRole === 'admin' && <>
+          <span className="muted">確認用にほかの役割で見る</span>
+          <select value={role} onChange={(e) => setRole(e.target.value)} style={{ width: 'auto' }}>
+            {ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+          </select></>}
         <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={useMock} onChange={(e) => setUseMock(e.target.checked)} style={{ width: 'auto' }} /> 仮データで表示</label>
-        <button className="link" onClick={() => update({ stage: 0, ok: [], returned: '' })}>この月を最初からやり直す</button>
-        <span className="muted">役割・計算・メールはまだ仮です（本番はログインした人の役割で切り替わります）</span>
+        {myRole === 'admin' && <button className="link" onClick={() => update({ stage: 0, ok: [], returned: '' })}>この月を最初からやり直す</button>}
+        <span className="muted">役割はログインした人で決まります。状態・計算・メールはまだ仮です</span>
       </div>
 
       {view.fake && <div className="warn">Google につながっていないため、仮データで動いています。</div>}
