@@ -34,6 +34,10 @@ public class Employee {
     @Column(name = "daily_report_url") private String dailyReportUrl;
     @Column(name = "expense_form_url") private String expenseFormUrl;
     @Column(name = "leave_form_url") private String leaveFormUrl;
+    @Column(name = "standard_monthly_pay") private int standardMonthlyPay;   // 給与計算：標準報酬月額（0＝未登録）
+    @Column(name = "resident_tax") private int residentTax;                  // 給与計算：住民税の月額
+    private int dependents;                                                  // 給与計算：扶養親族等の数
+    @Column(name = "birth_date") private LocalDate birthDate;                // 給与計算：生年月日（介護保険）
     @Column(name = "share_state") private String shareState = "未作成";
     @Column(name = "created_at") private LocalDateTime createdAt = LocalDateTime.now();
     @Column(name = "updated_at") private LocalDateTime updatedAt = LocalDateTime.now();
@@ -104,6 +108,14 @@ public class Employee {
     public void markDeleted() { deletedAt = LocalDateTime.now(); shareState = "共有停止"; }
     public List<ProjectAssignment> getAssignments() { return assignments; }
     public List<EmployeeAllowance> getAllowances() { return allowances; }
+    public int getStandardMonthlyPay() { return standardMonthlyPay; }
+    public void setStandardMonthlyPay(int v) { standardMonthlyPay = v; }
+    public int getResidentTax() { return residentTax; }
+    public void setResidentTax(int v) { residentTax = v; }
+    public int getDependents() { return dependents; }
+    public void setDependents(int v) { dependents = v; }
+    public LocalDate getBirthDate() { return birthDate; }
+    public void setBirthDate(LocalDate v) { birthDate = v; }
     public String getDailyReportUrl() { return dailyReportUrl; }
     public void setDailyReportUrl(String v) { dailyReportUrl = v; }
     public String getExpenseFormUrl() { return expenseFormUrl; }

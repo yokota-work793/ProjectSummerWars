@@ -54,6 +54,7 @@ public class EmployeeService {
         f.setSheetUrl(e.getSheetUrl() == null ? "" : e.getSheetUrl()); f.setFolderUrl(e.getFolderUrl() == null ? "" : e.getFolderUrl());
         e.getAssignments().forEach(a -> f.getHistory().add(new EmployeeForm.AssignmentForm(a.getProjectName(), a.getIncentive(), a.getStartOn(), a.getEndOn())));
         e.getAllowances().forEach(a -> f.getAllowances().add(new EmployeeForm.AllowanceForm(a.getName(), a.getAmount())));
+        f.setStandardPay(e.getStandardMonthlyPay()); f.setResidentTax(e.getResidentTax()); f.setDependents(e.getDependents()); f.setBirth(e.getBirthDate());
         f.setDailyReportUrl(nv(e.getDailyReportUrl())); f.setExpenseFormUrl(nv(e.getExpenseFormUrl())); f.setLeaveFormUrl(nv(e.getLeaveFormUrl()));
         return f;
     }
@@ -214,6 +215,10 @@ public class EmployeeService {
         e.setFixedAllowance(rows.stream().mapToInt(a -> nz(a.getAmount())).sum());
         String names = String.join("・", rows.stream().map(a -> a.getName().trim()).toList());
         e.setFixedAllowanceName(names.isEmpty() ? null : names.length() > 50 ? names.substring(0, 50) : names);
+        e.setStandardMonthlyPay(nz(f.getStandardPay()));
+        e.setResidentTax(nz(f.getResidentTax()));
+        e.setDependents(nz(f.getDependents()));
+        e.setBirthDate(f.getBirth());
         e.setDailyReportUrl(blankToNull(f.getDailyReportUrl()));
         e.setExpenseFormUrl(blankToNull(f.getExpenseFormUrl()));
         e.setLeaveFormUrl(blankToNull(f.getLeaveFormUrl()));

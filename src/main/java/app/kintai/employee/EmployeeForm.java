@@ -43,6 +43,11 @@ public class EmployeeForm {
     /** 休暇申請フォーム */
     @Size(max = 255) @jakarta.validation.constraints.Pattern(regexp = "^$|^https://(docs\\.google\\.com/forms/|forms\\.gle/).*", message = "GoogleフォームのURLを入力してください")
     private String leaveFormUrl = "";
+    /** 給与計算用：標準報酬月額（0＝未登録）・住民税の月額・扶養親族等の数・生年月日 */
+    @PositiveOrZero(message = "標準報酬月額は0以上で入力してください") private Integer standardPay = 0;
+    @PositiveOrZero(message = "住民税は0以上で入力してください") private Integer residentTax = 0;
+    @Min(value = 0, message = "扶養の数は0〜7で入力してください") @Max(value = 7, message = "扶養の数は0〜7で入力してください") private Integer dependents = 0;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) private LocalDate birth;
     @Valid private List<AssignmentForm> history = new ArrayList<>();
     /** 手当（名前が空の行は保存しない） */
     @Valid private List<AllowanceForm> allowances = new ArrayList<>();
@@ -95,5 +100,9 @@ public class EmployeeForm {
     public List<AllowanceForm> getAllowances() { return allowances; } public void setAllowances(List<AllowanceForm> v) { allowances = v == null ? new ArrayList<>() : v; }
     public String getDailyReportUrl() { return dailyReportUrl; } public void setDailyReportUrl(String v) { dailyReportUrl = v; }
     public String getExpenseFormUrl() { return expenseFormUrl; } public void setExpenseFormUrl(String v) { expenseFormUrl = v; }
+    public Integer getStandardPay() { return standardPay; } public void setStandardPay(Integer v) { standardPay = v; }
+    public Integer getResidentTax() { return residentTax; } public void setResidentTax(Integer v) { residentTax = v; }
+    public Integer getDependents() { return dependents; } public void setDependents(Integer v) { dependents = v; }
+    public LocalDate getBirth() { return birth; } public void setBirth(LocalDate v) { birth = v; }
     public String getLeaveFormUrl() { return leaveFormUrl; } public void setLeaveFormUrl(String v) { leaveFormUrl = v; }
 }
