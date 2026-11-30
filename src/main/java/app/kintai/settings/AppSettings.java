@@ -21,7 +21,10 @@ public class AppSettings {
     public static final String TRANSPORT_FORM = "FORM_TRANSPORT_URL";       // 交通費フォーム（社員に配るURL）
     public static final String EXPENSE_FORM = "FORM_EXPENSE_URL";           // 経費フォーム（社員に配るURL）
     public static final List<String> KEYS = List.of(TEMPLATE_SHEET, ROOT_FOLDER, RETIRED_FOLDER, MAIL_TO,
-            TRANSPORT_FORM, TRANSPORT_SHEET, EXPENSE_FORM, EXPENSE_SHEET);
+            TRANSPORT_FORM, TRANSPORT_SHEET, EXPENSE_FORM, EXPENSE_SHEET,
+            // 給与計算の率と所得税の税額表（payroll/PayrollRates・IncomeTax。空なら既定値）
+            "PAY_HEALTH_PERMIL", "PAY_CARE_PERMIL", "PAY_PENSION_PERMIL", "PAY_EMPLOYMENT_PERMIL", "PAY_SUPPORT_PERMIL",
+            "PAY_MONTHLY_HOURS", "PAY_OVERTIME_FLOOR_HOUR", "PAY_TAX_TABLE");
 
     private final JdbcTemplate jdbc;
     public AppSettings(JdbcTemplate jdbc) { this.jdbc = jdbc; }
