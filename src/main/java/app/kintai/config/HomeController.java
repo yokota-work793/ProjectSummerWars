@@ -3,10 +3,6 @@ package app.kintai.config;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
-
-import java.security.Principal;
-import java.util.Map;
 
 /**
  * 画面は frontend/ の React。本番では React をビルドした index.html を、画面の URL で返す。
@@ -14,11 +10,8 @@ import java.util.Map;
  */
 @Controller
 public class HomeController {
-    @GetMapping({"/", "/login", "/employees", "/employees/{no}", "/monthly", "/settings"})
+    @GetMapping({"/", "/login", "/employees", "/employees/{no}", "/monthly", "/settings", "/users", "/password"})
     public String spa() { return "forward:/index.html"; }
 
-    /** ログイン中の人（ログインしていなければ 401） */
-    @GetMapping("/api/me")
-    @ResponseBody
-    public Map<String, String> me(Principal principal) { return Map.of("username", principal.getName()); }
+    // ログイン中の人（GET /api/me）は account/AccountController に移しました（役割も返す）
 }

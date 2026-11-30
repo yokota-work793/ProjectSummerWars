@@ -5,16 +5,13 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
@@ -27,10 +24,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 /**
- * ログイン。管理者（山本さん）1人を環境変数 ADMIN_USER / ADMIN_PASSWORD から作る。
+ * ログインと、役割ごとに使える API。
+ * ・ログインする人は account/AccountService（表 app_user。ユーザー名＝メールアドレス）。ADMIN_USER / ADMIN_PASSWORD の人も「管理」で入れる
+ * ・役割：ADMIN＝管理 / SR＝社労士 / ACCOUNTING＝経理。社員・設定・ログインする人・給与計算の取込と送信は「管理」だけ
  * 画面（React）からは POST /api/login（username・password）でログインし、/api/** はログインが必要。
  * 安全対策（CSRF）の値は Cookie「XSRF-TOKEN」で渡し、React がヘッダー「X-XSRF-TOKEN」で送り返す。
- * 利用者を増やすときは、users() を DB のユーザー表に置き換える。
  */
 @Configuration
 public class SecurityConfig {
@@ -39,7 +37,10 @@ public class SecurityConfig {
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(a -> a
                     .requestMatchers("/api/login", "/actuator/health").permitAll()
-                    .requestMatchers("/api/**").authenticated()
+                    .requestMatchers("/api/me", "/api/me/**").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/monthly", "/api/monthly/csv").authenticated()   // 給与計算を見る：全員
+                    .requestMatchers("/api/employees/**", "/api/settings/**", "/api/users/**", "/api/monthly/**").hasRole("ADMIN")
+                    .requestMatchers("/api/**").hasRole("ADMIN")
                     .anyRequest().permitAll())   // React の画面ファイル（ログイン前にも表示する）
             .csrf(c -> c.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
@@ -51,14 +52,13 @@ public class SecurityConfig {
             .logout(l -> l.logoutUrl("/api/logout")
                     .logoutSuccessHandler((req, res, auth) -> res.setStatus(HttpStatus.OK.value())))
             .exceptionHandling(e -> e.defaultAuthenticationEntryPointFor(
-                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), new AntPathRequestMatcher("/api/**")));
+                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), new AntPathRequestMatcher("/api/**"))
+                    .accessDeniedHandler((req, res, ex) -> {   // 役割が足りない：403 と画面に出す文
+                        res.setStatus(HttpStatus.FORBIDDEN.value());
+                        res.setContentType("application/json;charset=UTF-8");
+                        res.getWriter().write("{\"message\":\"この操作はできません（役割が違います）\",\"errors\":{}}");
+                    }));
         return http.build();
-    }
-
-    @Bean
-    UserDetailsService users(@Value("${app.admin-user}") String user,
-                             @Value("${app.admin-password}") String pass, PasswordEncoder enc) {
-        return new InMemoryUserDetailsManager(User.withUsername(user).password(enc.encode(pass)).roles("ADMIN").build());
     }
 
     @Bean

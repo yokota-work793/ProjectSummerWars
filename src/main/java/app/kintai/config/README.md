@@ -2,13 +2,13 @@
 
 | ファイル | 中身 | 担当 |
 |---|---|---|
-| SecurityConfig | ログイン（今は管理者1人。ADMIN_USER / ADMIN_PASSWORD）。React からは POST /api/login、/api/** はログイン必須、安全対策（CSRF）は Cookie「XSRF-TOKEN」 | 山川 |
-| HomeController | 画面の URL で React（index.html）を返す、ログイン中の人（GET /api/me） | 指輪 |
+| SecurityConfig | ログインと役割ごとに使える API（社員・設定・ログインする人・給与計算の取込と送信は「管理」だけ。ログインする人は account/）。React からは POST /api/login、/api/** はログイン必須、安全対策（CSRF）は Cookie「XSRF-TOKEN」 | 山川 |
+| HomeController | 画面の URL で React（index.html）を返す（ログイン中の人 GET /api/me は account/ に移動） | 指輪 |
 
 ## やること
 - [ ] 本番前に ADMIN_PASSWORD を必ず変える
-- [ ] ログインする人を増やすか決める（増やすなら、ユーザーの表を作って SecurityConfig を DB から読む形にする）
-- [ ] 画面ごとに見られる人を分けるか決める（例：月次集計は山本さんだけ）
+- [x] ログインする人を増やす（表 app_user・account/。画面「ログインする人」で登録）
+- [x] 役割で見られる画面を分ける（管理・社労士・経理）
 
 ## 担当内容
 - 山川さん：SecurityConfig（上の「やること」）
@@ -31,18 +31,19 @@ AI（Claude など）に作業を頼むときは、下をそのまま貼り、�
 私は山川で、担当は「ログイン」です。
 
 # 今回やりたいこと
-（例）ログインできる人を複数にするため、ユーザーの表を足して SecurityConfig を DB から読む形にしたい。
+（例）給与計算の承認 API を足したので、承認は社労士（SR）だけが呼べるように SecurityConfig を直したい。
 
 # 必ず守ること
 - 変更してよいのは、私の担当範囲の次のファイル・フォルダだけです：
   - src/main/java/app/kintai/monthly/
   - src/main/java/app/kintai/expense/
   - src/main/java/app/kintai/config/SecurityConfig.java
-  - src/main/resources/db/migration/（新しい V4__ 以降のファイルを足すだけ）
+  - src/main/java/app/kintai/account/
+  - src/main/resources/db/migration/（新しい V6__ 以降のファイルを足すだけ）
   - src/test/java/app/kintai/monthly/
   - src/test/java/app/kintai/expense/
 - 担当範囲の外のファイル（HomeController.java を含む）は絶対に変更しないでください。範囲外の変更が必要なときは、コードを書き換えずに「どの担当者の、どのファイルを、なぜ、どう変えてほしいか」を提案として文章で出してください。
-- 既にある db/migration の SQL（V1〜V3）は変更しないでください。
+- 既にある db/migration の SQL（V1〜V5）は変更しないでください。
 - 鍵ファイル・パスワード・URL をコードに直接書かないでください（URL やメールは画面「設定」に保存する作りです）。
 - 変更したら、対応するテストを足すか直し、`gradle test` が通る形にしてください。
 - 作業の前に、担当フォルダの README.md を読んでください。
