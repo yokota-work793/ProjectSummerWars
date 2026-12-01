@@ -1,5 +1,38 @@
 # 勤怠・給与集計システム
 
+## まずここを読む（AI での画面操作と GitHub への保存）
+
+### A. Claude に画面を操作させる（指輪のやり方）
+**必要なのは「Claude in Chrome」という Chrome の拡張機能**（Claude の設定画面の「プラグイン」ではない）。Claude の有料プラン（Pro / Max / Team）が要る。
+1. Chrome で Chrome ウェブストアを開き「**Claude**」（提供元 Anthropic）を検索 →「Chrome に追加」
+2. 拡張機能で Claude のアカウントにログイン → パズルのアイコン →「Claude」の横のピンを押す
+3. Claude（claude.ai かデスクトップアプリ）の **設定 → コネクタ** で「Claude in Chrome」をオン
+4. チャットの入力欄の「＋」（コネクタ）で **Claude in Chrome をオン**（会話ごとに毎回）
+5. 頼む：「localhost:5123 を開いて、給与計算で 2026年11月 を開き、エラーがあれば教えて」
+- 初めてのサイトは「操作してよいか」を聞かれるので許可する
+- **ログイン・パスワードは自分で入れる**。削除や送信の前は AI が確認してくるので、読んでから OK
+- あると便利：設定 → コネクタ の **Google Drive / Google Sheets**（WBS や勤怠シートを Chrome なしで直接読み書きできる）。デスクトップアプリで「＋ → フォルダを追加」で `ProjectSummerWars` を選ぶと、ファイルも直接直せる
+
+### B. ChatGPT に画面を操作させる
+- ChatGPT の画面で、ブラウザを使う機能（クラウド上のブラウザでサイトを操作する）を選んで頼む。機能の名前と場所はよく変わるので、**https://help.openai.com で「cloud browser」を検索して最新の手順を見る**
+- ログインが要る画面では止まるので、「ブラウザを引き継ぐ」で自分でログインしてから戻す
+- コードは **Codex** に GitHub のリポジトリをつないで頼む。Google ドライブは「アプリ（コネクタ）」でつなぐ
+
+### C. 変更を GitHub に送る（push）
+PowerShell で、プロジェクトのフォルダに入ってから：
+```
+cd ~\ProjectSummerWars
+.\save.ps1 "【〇〇担当】何をしたか"
+```
+- `save.ps1` が「保存（commit）→ ほかの人の変更を取り込む（pull）→ 送る（push）」を全部やる。緑の「GitHub に送りました」が出れば完了
+- 手でやるときは `git add -A` → `git commit -m "【〇〇担当】何をしたか"` → `git pull --rebase` → `git push`
+- 送ったら GitHub の「Actions」で自動テストが**緑**か見る（赤なら直す）。AI に「GitHub の Actions を開いて最新が緑か見て」と頼んでもよい
+- **鍵ファイル・パスワードは入れない**。担当外のファイルは変えない
+
+AI に最初に貼る決まりごとや、もっと詳しい設定は **[docs/AI_SETUP.md](docs/AI_SETUP.md)**。
+
+---
+
 社員管理・月次集計・交通費/経費フォームの取り込み・社労士へのCSV送付を行う社内システム。
 **画面は React（`frontend/`）、データと計算は Java（Spring Boot の API・`src/`）。** 画面は API（`/api/...`）を呼ぶだけで、計算や判断は Java に書く。
 給与計算そのものは社労士が行う。このシステムは、社労士に渡すデータ（1人×1か月）を正しく集めてまとめる。
