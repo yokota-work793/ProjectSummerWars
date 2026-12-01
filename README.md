@@ -2,7 +2,7 @@
 
 ## まずここを読む（AI での画面操作と GitHub への保存）
 
-### A. Claude に画面を操作させる（指輪のやり方）
+### A. Claude に画面を操作させる
 **必要なのは「Claude in Chrome」という Chrome の拡張機能**（Claude の設定画面の「プラグイン」ではない）。Claude の有料プラン（Pro / Max / Team）が要る。
 1. Chrome で Chrome ウェブストアを開き「**Claude**」（提供元 Anthropic）を検索 →「Chrome に追加」
 2. 拡張機能で Claude のアカウントにログイン → パズルのアイコン →「Claude」の横のピンを押す
