@@ -34,9 +34,13 @@ public final class PayrollCalculator {
         List<String> notes = new ArrayList<>();
         int allowances = in.allowances().stream().mapToInt(Allowance::amount).sum();
 
-        // 時間外手当：単価＝（基本給＋手当）÷月平均所定労働時間
+        // 時間外手当：単価＝（基本給＋手当）÷月平均所定労働時間。
+        // 労働基準法で割増の基礎に入れない手当（家族手当・別居手当・子女教育手当・通勤手当）は除く
+        int otBase = in.base() + in.allowances().stream()
+                .filter(a -> a.name() == null || !(a.name().contains("家族") || a.name().contains("別居") || a.name().contains("子女教育") || a.name().contains("通勤")))
+                .mapToInt(Allowance::amount).sum();
         BigDecimal hourly = r.monthlyHours().signum() > 0
-                ? BigDecimal.valueOf(in.base() + allowances).divide(r.monthlyHours(), 6, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+                ? BigDecimal.valueOf(otBase).divide(r.monthlyHours(), 6, RoundingMode.HALF_UP) : BigDecimal.ZERO;
         int over = in.overtimeMin(), night = in.nightMin(), hol = in.holidayMin(), holNight = in.holidayNightMin();
         if (r.overtimeFloorHour()) {
             if (over % 60 != 0) notes.add("残業 " + over / 60 + "時間" + over % 60 + "分のうち1時間未満は切り捨てて計算しました");
@@ -69,6 +73,12 @@ public final class PayrollCalculator {
 
         return new Slip(in.base(), in.allowances(), otPay, in.incentive(), in.commute(), in.expenses(), taxable, nontax, gross,
                 standard, hi, ci, pe, ui, sp, soc, taxBase, t.amount(), t.estimated(), rt, ded, gross - ded, notes);
+    }
+
+    /** 介護保険の対象か：40歳に達した月から65歳に達した月の前月まで（達した日＝誕生日の前日） */
+    public static boolean careTarget(java.time.LocalDate birth, java.time.YearMonth month) {
+        return !month.isBefore(java.time.YearMonth.from(birth.plusYears(40).minusDays(1)))
+                && month.isBefore(java.time.YearMonth.from(birth.plusYears(65).minusDays(1)));
     }
 
     /** 社会保険料の本人分：標準報酬月額×率（‰）。50銭以下切り捨て、50銭超切り上げ */

@@ -20,9 +20,18 @@ export const FILTERS = [
   { key: 'leave', label: '休暇申請 未申請/未反映', test: (s) => ['warn', 'bad'].includes(LEVEL[s.leave]) },
 ]
 
-/** 実データの行の状態（まだ連携していないので「未連携」） */
-export function statusOf() {
-  return { attendance: '未連携', expense: '未連携', leave: '未連携' }
+/**
+ * 月次集計の行（MonthlyColumns の並び）から状態を出す。
+ * 勤怠：行があれば取り込み済み。交通費・経費：フォームの回答シートから入った金額（23・24列目）があれば反映済、なければ申請なし。
+ * 休暇：休暇フォームはまだ取り込んでいないので「未連携」（有給は勤怠シートの備考から数える）
+ */
+export function statusOf(row = []) {
+  const yen = (v) => Number(String(v ?? '').replace(/,/g, '')) || 0
+  return {
+    attendance: row.length ? '反映済' : '未反映',
+    expense: yen(row[23]) + yen(row[24]) > 0 ? '反映済' : '申請なし',
+    leave: '未連携',
+  }
 }
 
 

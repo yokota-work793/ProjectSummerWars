@@ -211,8 +211,11 @@ export default function Monthly() {
         .catch((e) => setFlash({ error: e.message }))
         .finally(() => setSaving(false))
     }}>{saving ? '保存しています…' : '明細を Drive に保存して共有'}</button>)
-  if (s === 3 && savePdf) action = <>{action}{savePdf}</>
-  if (s === 4) action = <>{wait(`✓ ${label(ym)}分 完了（振込済・明細を配布済み）`)}{savePdf}</>
+  // 管理の人は、承認後・完了後でも1つ前に戻せる（振込や承認をやり直すとき）
+  const back = (to, text) => myRole === 'admin' && (
+    <button className="btn-sub" onClick={() => { if (window.confirm(`${text}に戻しますか？`)) update({ stage: to }) }}>{text}に戻す</button>)
+  if (s === 3) action = <>{action}{savePdf}{back(2, '社労士の承認待ち')}</>
+  if (s === 4) action = <>{wait(`✓ ${label(ym)}分 完了（振込済・明細を配布済み）`)}{savePdf}{back(3, '振込前')}</>
 
   const openItem = items.find((it) => it.row[1] === open)
 

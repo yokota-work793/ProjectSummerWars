@@ -16,10 +16,14 @@ public final class ExpenseTotals {
         Map<String, Integer> out = new HashMap<>();
         if (rows == null || rows.size() < 2) return out;
         List<String> head = rows.get(0);
-        int no = col(head, "社員番号"), date = col(head, "利用日", "日付", "使用日"), amount = col(head, "金額"), ok = col(head, "承認");
-        if (no < 0 || date < 0 || amount < 0 || ok < 0) return out;
+        // 社員番号の列がなければ、フォームが集めたメールアドレスで社員を見分ける（ExpenseService で社員番号に直す）
+        // 承認の列がなければ、全部の回答を取り込む（2026/11/30 指輪：フォームの回答シートそのままでも取り込めるように）
+        int no = col(head, "社員番号");
+        if (no < 0) no = col(head, "メールアドレス", "メール");
+        int date = col(head, "利用日", "日付", "使用日"), amount = col(head, "金額"), ok = col(head, "承認");
+        if (no < 0 || date < 0 || amount < 0) return out;
         for (List<String> r : rows.subList(1, rows.size())) {
-            if (!isTrue(get(r, ok))) continue;
+            if (ok >= 0 && !isTrue(get(r, ok))) continue;
             LocalDate d = parseDate(get(r, date));
             if (d == null || !YearMonth.from(d).equals(ym)) continue;
             String key = get(r, no).trim().toUpperCase();
@@ -32,10 +36,9 @@ public final class ExpenseTotals {
     /** 足りない見出し（画面で知らせる用） */
     public static List<String> missingHeaders(List<String> head) {
         List<String> miss = new ArrayList<>();
-        if (col(head, "社員番号") < 0) miss.add("社員番号");
+        if (col(head, "社員番号", "メールアドレス", "メール") < 0) miss.add("社員番号（またはメールアドレス）");
         if (col(head, "利用日", "日付", "使用日") < 0) miss.add("利用日（日付）");
         if (col(head, "金額") < 0) miss.add("金額");
-        if (col(head, "承認") < 0) miss.add("承認");
         return miss;
     }
 

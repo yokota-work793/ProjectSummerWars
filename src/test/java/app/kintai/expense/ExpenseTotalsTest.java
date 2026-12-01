@@ -23,6 +23,17 @@ class ExpenseTotalsTest {
 
     @Test
     void 足りない列を知らせる() {
-        assertThat(ExpenseTotals.missingHeaders(List.of("社員番号", "金額"))).containsExactly("利用日（日付）", "承認");
+        assertThat(ExpenseTotals.missingHeaders(List.of("社員番号", "金額"))).containsExactly("利用日（日付）");
+    }
+
+    @Test
+    void 承認の列がないフォームの回答シートはメールアドレスごとに全部を合計する() {
+        var rows = List.of(
+                List.of("タイムスタンプ", "メールアドレス", "利用日", "金額"),
+                List.of("x", "a@example.com", "2026/12/03", "1,200"),
+                List.of("x", "A@example.com", "2026/12/05", "300"),
+                List.of("x", "b@example.com", "2026/11/30", "500"));
+        var sum = ExpenseTotals.sum(rows, YearMonth.of(2026, 12));
+        assertThat(sum).containsEntry("A@EXAMPLE.COM", 1500).hasSize(1);
     }
 }

@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.Period;
 import java.time.YearMonth;
 import java.util.*;
 
@@ -32,7 +31,6 @@ public class PayrollService {
         int offset = 1;
         try { String o = settings.get(PAY_OFFSET); if (!o.isBlank()) offset = Integer.parseInt(o.trim()); } catch (NumberFormatException ignore) { }
         IncomeTax tax = IncomeTax.forYear(YearMonth.parse(ym).plusMonths(offset).getYear(), settings.get(IncomeTax.TABLE_KEY));
-        LocalDate monthEnd = YearMonth.parse(ym).atEndOfMonth();
         Map<String, PayrollCalculator.Slip> out = new LinkedHashMap<>();
         for (List<String> r : rows) {
             if (r.size() < 25) continue;
@@ -44,7 +42,8 @@ public class PayrollService {
                 e.get().getAllowances().forEach(a -> al.add(new PayrollCalculator.Allowance(a.getName(), a.getAmount())));
             else if (num(r.get(19)) > 0)
                 al.add(new PayrollCalculator.Allowance(r.get(20).isBlank() ? "固定手当" : r.get(20), num(r.get(19))));
-            boolean care = e.map(Employee::getBirthDate).map(b -> { int age = Period.between(b, monthEnd).getYears(); return age >= 40 && age < 65; }).orElse(false);
+            // 介護保険：40歳に達した月から65歳に達した月の前月まで。「達した日」は誕生日の前日（1日生まれは前の月から）
+            boolean care = e.map(Employee::getBirthDate).map(b -> PayrollCalculator.careTarget(b, YearMonth.parse(ym))).orElse(false);
             var in = new PayrollCalculator.Input(num(r.get(6)), al, num(r.get(17)), num(r.get(23)) + num(r.get(24)), num(r.get(21)),
                     min(r.get(10)), min(r.get(11)), min(r.get(13)), min(r.get(14)), num(r.get(8)),
                     e.map(Employee::getStandardMonthlyPay).orElse(0), e.map(Employee::getResidentTax).orElse(0),

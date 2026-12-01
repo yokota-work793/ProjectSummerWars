@@ -65,4 +65,23 @@ class PayrollScenarioTest {
         assertEquals(59475, s.pe());   // 650,000×9.15%
         assertEquals(48350, s.hi());   // 健康保険は 1,000,000 のまま
     }
+
+    @Test
+    void 介護保険は40歳に達した月から65歳に達した月の前月まで() {
+        var b = java.time.LocalDate.of(1986, 12, 15);   // 2026/12/14 に40歳に達する
+        assertFalse(PayrollCalculator.careTarget(b, java.time.YearMonth.of(2026, 11)));
+        assertTrue(PayrollCalculator.careTarget(b, java.time.YearMonth.of(2026, 12)));
+        var first = java.time.LocalDate.of(1986, 12, 1); // 1日生まれは前の月（11/30）に達する
+        assertTrue(PayrollCalculator.careTarget(first, java.time.YearMonth.of(2026, 11)));
+        var old = java.time.LocalDate.of(1961, 12, 15);  // 2026/12/14 に65歳に達する → 12月からかからない
+        assertTrue(PayrollCalculator.careTarget(old, java.time.YearMonth.of(2026, 11)));
+        assertFalse(PayrollCalculator.careTarget(old, java.time.YearMonth.of(2026, 12)));
+    }
+
+    @Test
+    void 家族手当は残業単価に入れない() {
+        var in = new PayrollCalculator.Input(200000, List.of(new PayrollCalculator.Allowance("家族手当", 16000)), 0, 0, 0, 600, 0, 0, 0, 20,
+                200000, 0, 0, false);
+        assertEquals(15625, PayrollCalculator.calc(in, PayrollRates.defaults(), TAX2026).ot());   // 200,000÷160×1.25×10時間（家族手当は除く）
+    }
 }
