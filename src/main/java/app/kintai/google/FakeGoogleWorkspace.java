@@ -33,7 +33,13 @@ public class FakeGoogleWorkspace implements GoogleWorkspace {
         return rows;
     }
 
-    @Override public List<String> sheetTitles(String id) { return new ArrayList<>(sheets.getOrDefault(id, Set.of("テンプレ"))); }
+    /** 仮の勤怠シートには「テンプレ」と、前後12か月分の「2026年11月」のようなシートがあることにする（鍵なしで給与計算を試せるように。2026/12/3 指輪） */
+    @Override public List<String> sheetTitles(String id) {
+        Set<String> t = new LinkedHashSet<>(sheets.getOrDefault(id, Set.of("テンプレ")));
+        YearMonth now = YearMonth.now();
+        for (int i = -12; i <= 12; i++) { YearMonth m = now.plusMonths(i); t.add(m.getYear() + "年" + String.format("%02d", m.getMonthValue()) + "月"); }
+        return new ArrayList<>(t);
+    }
     @Override public void duplicateSheet(String id, String from, String to) {
         sheets.computeIfAbsent(id, k -> new LinkedHashSet<>(List.of("テンプレ"))).add(to);
     }

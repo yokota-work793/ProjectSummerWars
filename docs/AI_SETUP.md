@@ -96,4 +96,4 @@ ChatGPT にも、ブラウザを操作させる機能（クラウド上のブラ
 | 進捗 | Google スプレッドシート「WBS進捗管理表」（WBS・課題・担当者別のタブ） |
 | 設計 | Google スプレッドシート「基本設計書」 |
 | 動かす | 自分の PC で `.\gradlew bootRun`（5124）と `npm run dev`（5123）。ログインは yamamoto / 1111 |
-| Google の鍵 | `tools\google-login.ps1`（tools/README.md） |
+| Google の鍵 | システム専用アカウントの `kintai_system.json`（docs/GOOGLE_ACCOUNT.md） |

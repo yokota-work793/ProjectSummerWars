@@ -30,8 +30,8 @@ $listener = New-Object System.Net.HttpListener; $listener.Prefixes.Add($redirect
 
 $scope = [uri]::EscapeDataString("https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/gmail.send")
 $url = "https://accounts.google.com/o/oauth2/v2/auth?client_id=$($c.client_id)&redirect_uri=$([uri]::EscapeDataString($redirect))" +
-       "&response_type=code&scope=$scope&access_type=offline&prompt=consent"
-Write-Host "ブラウザで Google のログイン画面を開きます。勤怠給与システムで使うアカウントでログインし、許可してください。"
+       "&response_type=code&scope=$scope&access_type=offline&prompt=select_account%20consent"
+Write-Host "ブラウザで Google のログイン画面を開きます。アカウントを選ぶ画面で「システム専用の Gmail」を選び（なければ「別のアカウントを使用」）、許可を全部チェックしてください。"
 Start-Process $url
 
 $ctx = $listener.GetContext()

@@ -12,3 +12,7 @@
 5. `C:\Users\<名前>\keys\google_user.json` ができる。`$env:GOOGLE_CREDENTIALS="$env:USERPROFILE\keys\google_user.json"` にして起動
 
 - 鍵（client_secret.json・google_user.json）は絶対に Git に入れない。プロジェクトの外（keys フォルダ）に置く
+
+## 2026/12/3 からの使い方（システム専用アカウント方式）
+- 鍵を作るのは**指輪だけ**。システム専用の Gmail でログインし、`-Out "$env:USERPROFILE\keys\kintai_system.json"` を付けて実行する
+- メンバーは作らない。指輪から `kintai_system.json` をもらって使う。手順は docs/GOOGLE_ACCOUNT.md

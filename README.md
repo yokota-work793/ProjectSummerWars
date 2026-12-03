@@ -29,6 +29,11 @@ cd ~\ProjectSummerWars
 - 送ったら GitHub の「Actions」で自動テストが**緑**か見る（赤なら直す）。AI に「GitHub の Actions を開いて最新が緑か見て」と頼んでもよい
 - **鍵ファイル・パスワードは入れない**。担当外のファイルは変えない
 
+### D. 本物の Google につなぐ（システム専用アカウントの鍵）
+- システムは**専用の Gmail 1つ**の鍵 `kintai_system.json` で Google につなぐ。指輪から個別にもらい、`C:\Users\自分\keys\` に置く（Git には入れない）
+- 起動：`$env:GOOGLE_CREDENTIALS="$env:USERPROFILE\keys\kintai_system.json"` → `.\gradlew bootRun`。鍵なしで起動すると仮データで動く（画面と計算の確認はこれで十分）
+- 作り方・配り方・困ったときは **[docs/GOOGLE_ACCOUNT.md](docs/GOOGLE_ACCOUNT.md)**。サービスアカウントは使わない
+
 AI に最初に貼る決まりごとや、もっと詳しい設定は **[docs/AI_SETUP.md](docs/AI_SETUP.md)**。
 
 ---
@@ -77,7 +82,7 @@ AI に最初に貼る決まりごとや、もっと詳しい設定は **[docs/AI
 | 順 | やること | WBS | 終わりの目安 |
 |---|---|---|---|
 | 1 | 指輪が `google/` に足した `saveHtmlAsPdf`（明細PDF）と `sendMail`（メール）を**読んで確認**する | 46 | 気になる点を指輪に伝えた |
-| 2 | 社員登録 → 勤怠表のコピー → 本人への共有を**本物の Google で**確かめる。注意：個人の Gmail ではサービスアカウントはファイルを作れない（保存容量がない）。`tools\google-login.ps1` で作る本人の鍵を使う | 45 | 1人登録して勤怠表が本人に共有される |
+| 2 | 社員登録 → 勤怠表のコピー → 本人への共有を**本物の Google で**確かめる。注意：個人の Gmail ではサービスアカウントはファイルを作れない（保存容量がない）。指輪からもらうシステム専用アカウントの鍵 `kintai_system.json` を使う（docs/GOOGLE_ACCOUNT.md） | 45 | 1人登録して勤怠表が本人に共有される |
 | 3 | **全社員の個人フォルダ**（明細の保存先）を作り、社員管理の「個人フォルダの URL」に入れる | 69 | 全員分入っている |
 | 4 | 本番サーバーの候補を調べる（社外の社労士も入れること、PostgreSQL、鍵の置き場所） | 48 | 候補と費用を課題タブに書いた |
 

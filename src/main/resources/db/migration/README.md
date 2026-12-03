@@ -12,6 +12,7 @@ Flyway が、起動のときに V1 → V2 → … の順に1回だけ実行す�
 | V6__employee_payroll.sql | employee に給与計算用の値（標準報酬月額・住民税・扶養・生年月日）、設定の値を長く |
 | V7__reset_login_users.sql | demo のころのログインする人を1回だけ消す（yamamoto・syaroushi・keiri を作り直すため） |
 | V8__test_mail_addresses.sql | 試しの間の社労士・山本さんのメール（sashiwa0713naoto@gmail.com）。本番は画面「設定」で本人のに変える |
+| V9__test_mail_to_k7947m.sql | 試しの間のお知らせメールの送り先を k7947m@gmail.com に変える（前の試し用アドレスのときだけ） |
 
 ## 守ること
 - **一度 GitHub に入れたファイルは直さない。** 表を変えるときは V8__〇〇.sql を足す（V1〜V8 は中身を1文字でも変えると起動時にエラーになるため、コメントも足していない）
